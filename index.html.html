@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ WC2026 Bankroll Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e1a;--surface:#111827;--surface2:#1a2235;--border:#1e2d45;--accent:#00d4ff;--gold:#f5c842;--green:#22c55e;--red:#ef4444;--orange:#f97316;--purple:#a855f7;--text:#e8edf5;--muted:#6b7a99;--card:#141c2e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh}
+.ticker{display:flex;gap:28px;background:rgba(0,0,0,.4);border-bottom:1px solid var(--border);padding:7px 24px;font-size:11px;overflow-x:auto;white-space:nowrap}
+.ticker-item{display:flex;gap:5px;align-items:center;color:var(--muted)}
+.ticker-item strong{color:var(--text)}.up{color:var(--green)}.down{color:var(--red)}
+.header{background:linear-gradient(135deg,#0d1b3e 0%,#0a0e1a 60%,#0d2b1a 100%);border-bottom:1px solid var(--border);padding:0 24px;position:sticky;top:0;z-index:100}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1400px;margin:0 auto}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;color:var(--accent)}.logo span{color:var(--gold)}
+.hstats{display:flex;gap:20px}.hstat{text-align:center}
+.hstat-val{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600}
+.hstat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px}
+.nav-inner{display:flex;max-width:1400px;margin:0 auto;overflow-x:auto}
+.tab{padding:13px 16px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.main{max-width:1400px;margin:0 auto;padding:24px}
+.page{display:none}.page.active{display:block}
+/* BANKROLL HERO */
+.br-hero{background:linear-gradient(135deg,rgba(0,212,255,.08),rgba(0,212,255,.02));border:1px solid rgba(0,212,255,.2);border-radius:12px;padding:24px;margin-bottom:20px;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center}
+.br-main-val{font-family:'JetBrains Mono',monospace;font-size:48px;font-weight:700;color:var(--accent);line-height:1}
+.br-main-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:4px}
+.br-main-sub{font-size:13px;color:var(--text);margin-top:6px}
+.br-exposure-bar{width:100%}
+.br-exp-header{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
+.br-exp-track{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.br-exp-fill{height:8px;border-radius:4px;transition:width .5s,background .3s}
+.br-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.br-stat{text-align:center}
+.br-stat-val{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700}
+.br-stat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.c-blue::before{background:var(--accent)}.kpi.c-gold::before{background:var(--gold)}
+.kpi.c-green::before{background:var(--green)}.kpi.c-red::before{background:var(--red)}.kpi.c-purple::before{background:var(--purple)}
+.kpi-icon{font-size:18px;margin-bottom:5px}.kpi-val{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;margin-bottom:2px}
+.kpi-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}.kpi-sub{font-size:10px;color:var(--muted);margin-top:3px}
+/* CHART */
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:20px}
+.chart-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:12px}
+/* PANELS */
+.panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px}
+.panel-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:12px}
+/* TABLE */
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.thead-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--border)}
+.thead-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{padding:8px 13px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid rgba(30,45,69,.4);transition:background .12s}
+tbody tr:hover{background:rgba(0,212,255,.03)}
+tbody td{padding:9px 13px;vertical-align:top}
+/* BADGES */
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
+.b-pending{background:rgba(249,115,22,.15);color:var(--orange)}.b-won{background:rgba(34,197,94,.15);color:var(--green)}
+.b-lost{background:rgba(239,68,68,.15);color:var(--red)}.b-void{background:rgba(107,122,153,.15);color:var(--muted)}
+.b-simple{background:rgba(0,212,255,.1);color:var(--accent)}.b-combi{background:rgba(168,85,247,.15);color:var(--purple)}
+.b-buteur{background:rgba(34,197,94,.1);color:#4ade80}.b-longterm{background:rgba(245,200,66,.1);color:var(--gold)}
+.b-handicap{background:rgba(0,212,255,.08);color:#67e8f9}.b-score{background:rgba(239,68,68,.1);color:#fca5a5}
+.b-lt-label{display:inline-block;padding:1px 6px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(245,200,66,.12);color:var(--gold)}
+.b-daily-label{display:inline-block;padding:1px 6px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(0,212,255,.1);color:var(--accent)}
+.bk{font-size:9px;font-weight:800;padding:2px 5px;border-radius:3px;display:inline-block}
+.bk-winamax{background:#e63b1a;color:#fff}.bk-unibet{background:#1b5e20;color:#fff}.bk-betclic{background:#003087;color:#fff}
+/* BTNS */
+.btn{padding:8px 16px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'Inter',sans-serif}
+.btn-primary{background:var(--accent);color:#000}.btn-primary:hover{background:#00bfe8}
+.btn-gold{background:var(--gold);color:#000}.btn-gold:hover{background:#e8bc30}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--accent)}
+.btn-purple{background:var(--purple);color:#fff}.btn-purple:hover{background:#9333ea}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.btn-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.act-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:3px 7px;border-radius:5px;font-size:10px;cursor:pointer;transition:all .12s}
+.act-btn:hover{border-color:var(--accent);color:var(--accent)}
+/* FILTER */
+.fbar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.fbtn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:20px;font-size:11px;cursor:pointer;transition:all .12s}
+.fbtn:hover,.fbtn.active{background:rgba(0,212,255,.1);border-color:var(--accent);color:var(--accent)}
+/* IMPORT / REQUEST */
+.import-zone{background:linear-gradient(135deg,rgba(0,212,255,.06),rgba(0,212,255,.01));border:1px dashed rgba(0,212,255,.3);border-radius:10px;padding:18px;margin-bottom:16px}
+.import-title{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.import-textarea{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:11px;height:90px;resize:vertical}
+.import-textarea:focus{outline:none;border-color:var(--accent)}
+.request-box{background:linear-gradient(135deg,rgba(245,200,66,.06),rgba(245,200,66,.01));border:1px solid rgba(245,200,66,.2);border-radius:10px;padding:18px;margin-bottom:16px}
+.request-title{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.request-prompt{background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:7px;padding:11px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9ab0cc;white-space:pre-wrap;word-break:break-all;line-height:1.6;max-height:160px;overflow-y:auto}
+/* RECO */
+.reco-item{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:1fr 155px;gap:14px;align-items:start}
+.reco-item.to-confirm{border-color:rgba(0,212,255,.25)}.reco-item.confirmed{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.03)}.reco-item.skipped{opacity:.4;border-style:dashed}
+.reco-match{font-weight:700;font-size:13px;margin-bottom:2px}.reco-pari{font-size:13px;color:var(--text);margin-bottom:7px}
+.reco-rationale{background:rgba(0,0,0,.3);border-left:2px solid rgba(0,212,255,.3);padding:8px 10px;border-radius:0 6px 6px 0;font-size:11px;color:#8fa3c0;line-height:1.6;margin-bottom:8px}
+.reco-right{text-align:right}
+.reco-cote{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--gold)}
+.confirm-bar{display:flex;gap:5px;margin-top:10px;justify-content:flex-end}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:520px;max-height:88vh;overflow-y:auto}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-size:14px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:17px;cursor:pointer}
+.modal-body{padding:18px 20px}.modal-foot{padding:13px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.fg{margin-bottom:13px}.flbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:5px;display:block}
+.finp{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:7px;font-size:12px;font-family:'Inter',sans-serif}
+.finp:focus{outline:none;border-color:var(--accent)}.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* STRATEGY */
+.sblock{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:13px}
+.sblock h3{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.sblock p,.sblock li{font-size:12px;color:#9ab0cc;line-height:1.7}.sblock ul{padding-left:16px}
+/* CALENDAR */
+.cal-day{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:76px}
+.cal-day.today{border-color:var(--accent);background:rgba(0,212,255,.05)}.cal-day.has-bets{border-color:rgba(245,200,66,.35)}
+.cal-day-num{font-family:'Bebas Neue',sans-serif;font-size:20px}
+.cal-bet-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:3px}
+.cal-bet-item{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.validate-card{background:linear-gradient(135deg,rgba(249,115,22,.08),rgba(249,115,22,.02));border:1px solid rgba(249,115,22,.3);border-radius:10px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.validate-card.won{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.04)}.validate-card.lost{border-color:rgba(239,68,68,.25);opacity:.6}
+/* GROUPS */
+.groups-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.gcard{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px}
+.g-letter{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);margin-bottom:6px}
+.g-team{display:flex;align-items:center;gap:5px;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(30,45,69,.5)}.g-team:last-child{border-bottom:none}
+/* BRACKET */
+.bracket-wrap{overflow-x:auto;padding-bottom:16px}
+.bracket{display:flex;gap:0;align-items:stretch;min-width:1080px}
+.bracket-round{display:flex;flex-direction:column;flex:1}
+.bracket-round-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:center;padding:0 6px 10px;white-space:nowrap}
+.bracket-matches{display:flex;flex-direction:column;flex:1;justify-content:space-around;padding:0 6px}
+.b-match{background:var(--card);border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.b-match.has-winner{border-color:rgba(34,197,94,.3)}.b-match.final-match{border:2px solid var(--gold);box-shadow:0 0 16px rgba(245,200,66,.12)}
+.b-team{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;font-size:11px;min-height:30px}
+.b-team:first-child{border-bottom:1px solid var(--border)}.b-team.winner{background:rgba(34,197,94,.12);color:var(--green);font-weight:700}.b-team.loser{color:var(--muted)}
+.b-team-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-score{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:14px;text-align:center;flex-shrink:0}
+.b-match-label{font-size:9px;color:var(--muted);text-align:center;padding:2px 6px;background:rgba(0,0,0,.2)}
+.champion-display{text-align:center;padding:20px;background:linear-gradient(135deg,rgba(245,200,66,.12),rgba(245,200,66,.04));border:1px solid rgba(245,200,66,.3);border-radius:12px;margin-bottom:18px}
+/* TAG */
+.tag{display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+/* MISC */
+.empty{text-align:center;padding:32px;color:var(--muted)}.empty-icon{font-size:32px;margin-bottom:8px}
+.mono{font-family:'JetBrains Mono',monospace}.pos{color:var(--green)}.neg{color:var(--red)}.neu{color:var(--muted)}
+.eyebrow{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:5px}
+.section-title{font-size:20px;font-weight:700;margin-bottom:16px}
+.info-banner{background:linear-gradient(135deg,rgba(245,200,66,.07),rgba(245,200,66,.01));border:1px solid rgba(245,200,66,.2);border-radius:8px;padding:11px 14px;margin-bottom:16px;font-size:11px;color:#d4aa30;display:flex;gap:9px;align-items:flex-start;line-height:1.6}
+.exposure-warning{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--red);margin-bottom:12px;display:none}
+/* ===== RESPONSIVE MOBILE ===== */
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .panel-grid{grid-template-columns:1fr}
+  .groups-grid{grid-template-columns:repeat(2,1fr)}
+  .br-hero{grid-template-columns:1fr;gap:14px}
+  .hstats{display:none}
+}
+
+@media(max-width:600px){
+  /* Layout */
+  .main{padding:12px 10px}
+  
+  /* Header */
+  .header-inner{height:52px;padding:0 12px}
+  .logo{font-size:18px}
+  .header-inner .btn{padding:6px 10px;font-size:11px}
+  
+  /* Ticker — masqué sur mobile */
+  .ticker{display:none}
+  
+  /* Navigation tabs — scroll horizontal, taille thumb-friendly */
+  .nav{padding:0}
+  .nav-inner{gap:0;-webkit-overflow-scrolling:touch}
+  .tab{padding:14px 12px;font-size:10px;letter-spacing:0;min-width:fit-content;flex-shrink:0}
+  
+  /* KPI grid — 2 colonnes sur mobile */
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+  .kpi{padding:10px}
+  .kpi-icon{font-size:14px;margin-bottom:3px}
+  .kpi-val{font-size:16px}
+  .kpi-lbl{font-size:9px}
+  
+  /* Bankroll hero — empilé */
+  .br-hero{grid-template-columns:1fr;gap:12px;padding:16px}
+  .br-main-val{font-size:36px}
+  .br-stats-grid{grid-template-columns:repeat(3,1fr)}
+  
+  /* Panel grid — 1 colonne */
+  .panel-grid{grid-template-columns:1fr;gap:12px}
+  
+  /* Tables — scroll horizontal avec indicateur */
+  .tcard{overflow:hidden}
+  .tcard table{min-width:600px}
+  .tcard>table,.tcard .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;display:block;width:100%}
+  thead th{padding:6px 8px;font-size:9px;white-space:nowrap}
+  tbody td{padding:7px 8px;font-size:11px}
+  
+  /* Boutons d'action dans les tableaux — plus grands sur mobile */
+  .act-btn{padding:6px 10px;font-size:12px;min-height:36px;min-width:36px}
+  
+  /* Boutons principaux — thumb-friendly */
+  .btn{padding:10px 16px;font-size:13px;min-height:44px}
+  .btn-sm{padding:8px 12px;font-size:12px;min-height:40px}
+  
+  /* Filter bar — scroll horizontal */
+  .fbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .fbtn{white-space:nowrap;flex-shrink:0;padding:8px 14px;font-size:12px;min-height:40px}
+  
+  /* Reco items — empilés verticalement */
+  .reco-item{grid-template-columns:1fr;gap:10px}
+  .reco-right{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .reco-cote{font-size:28px}
+  .confirm-bar{display:flex;gap:8px}
+  .confirm-bar .btn{flex:1;min-height:48px;font-size:14px}
+  
+  /* Calendrier — semaine condensée */
+  #cal-week{grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-day{padding:6px 4px;min-height:58px}
+  .cal-day-num{font-size:16px}
+  .cal-bet-item{display:none} /* masque les détails sur mobile, juste le point */
+  
+  /* Validate cards — empilées */
+  .validate-card{grid-template-columns:1fr;gap:8px}
+  
+  /* Groupes — 2 colonnes */
+  .groups-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .gcard{padding:10px}
+  .g-letter{font-size:18px}
+  .g-team{font-size:11px}
+  
+  /* Bracket — scroll horizontal */
+  .bracket-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .bracket{min-width:800px}
+  
+  /* Modals — plein écran sur mobile */
+  .modal{width:calc(100vw - 20px);max-height:90vh;margin:10px}
+  .modal-body{padding:14px 16px}
+  .frow{grid-template-columns:1fr} /* inputs en colonne sur mobile */
+  .finp{font-size:16px;padding:12px} /* 16px évite le zoom iOS */
+  
+  /* Import zone */
+  .import-zone{padding:12px}
+  .import-textarea{height:80px;font-size:12px}
+  
+  /* Strategy blocks */
+  .sblock{padding:14px}
+  .sblock p,.sblock li{font-size:13px}
+  
+  /* Charts — hauteur réduite */
+  #bankrollChart{height:140px !important}
+  
+  /* Section title */
+  .section-title{font-size:16px}
+  
+  /* Exposure warning */
+  .exposure-warning{font-size:12px;padding:8px 12px}
+  
+  /* Mes Paris — cartes sur mobile */
+  .mobile-bet-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;}
+  .mobile-bet-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;}
+  .mobile-bet-card-match{font-size:12px;font-weight:700;flex:1;}
+  .mobile-bet-card-badges{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;}
+  .mobile-bet-card-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(30,45,69,.3);}
+  .mobile-bet-card-row:last-child{border-bottom:none;}
+  .mobile-bet-card-label{font-size:11px;color:var(--muted);}
+  .mobile-bet-card-value{font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;}
+  .mobile-bet-card-actions{display:flex;gap:8px;margin-top:10px;}
+  .mobile-bet-card-actions .btn{flex:1;min-height:44px;font-size:13px;}
+  /* Hide desktop table on mobile, show cards */
+  @media(max-width:600px){
+    .desktop-bets-table{display:none !important;}
+    .mobile-bets-cards{display:block !important;}
+  }
+  @media(min-width:601px){
+    .mobile-bets-cards{display:none !important;}
+  }
+}
+
+/* Très petits écrans (iPhone SE etc.) */
+@media(max-width:375px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .tab{padding:12px 8px;font-size:9px}
+  .btn{font-size:12px;padding:9px 12px}
+}
+</style>
+</head>
+<body>
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-item">⚽ <strong>WC2026</strong> <span class="up">11 juin → 19 juil</span></div>
+  <div class="ticker-item">🇪🇸 <strong>ESP</strong> <span class="up">+470</span></div>
+  <div class="ticker-item">🇫🇷 <strong>FRA</strong> <span class="up">+480</span></div>
+  <div class="ticker-item">🏴󠁧󠁢󠁥󠁮󠁧󠁿 <strong>ENG</strong> <span class="up">+650</span></div>
+  <div class="ticker-item">🇧🇷 <strong>BRA</strong> <span class="up">+850</span></div>
+  <div class="ticker-item">🇦🇷 <strong>ARG</strong> <span class="up">+1000</span></div>
+  <div class="ticker-item">💰 <strong>Bankroll</strong> <span class="up" id="tkr-br">175.00€</span></div>
+  <div class="ticker-item">📊 <strong>ROI</strong> <span id="tkr-roi" class="up">+0.0%</span></div>
+</div>
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">⚽ WC<span>2026</span> BANKROLL</div>
+    <div class="hstats">
+      <div class="hstat"><div class="hstat-val up" id="h-br">175.00€</div><div class="hstat-lbl">Bankroll</div></div>
+      <div class="hstat"><div class="hstat-val" id="h-roi" style="color:var(--muted)">+0.0%</div><div class="hstat-lbl">ROI</div></div>
+      <div class="hstat"><div class="hstat-val" style="color:var(--orange)" id="h-exp">0%</div><div class="hstat-lbl">Exposition</div></div>
+      <div class="hstat"><div class="hstat-val" style="color:var(--orange)" id="h-pend">0</div><div class="hstat-lbl">En cours</div></div>
+      <div class="hstat"><div class="hstat-val" style="font-size:10px" id="save-indicator">…</div><div class="hstat-lbl">Sauvegarde</div></div>
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="openAddModal()">+ Ajouter un pari</button>
+  </div>
+</header>
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="tab active" onclick="showPage('dashboard',this)">📊 Dashboard</div>
+    <div class="tab" onclick="showPage('calendar',this)">📅 Calendrier</div>
+    <div class="tab" onclick="showPage('recos',this)">🤖 Recos IA</div>
+    <div class="tab" onclick="showPage('bets',this)">📋 Mes Paris</div>
+    <div class="tab" onclick="showPage('longterm',this)">🏆 Long Terme</div>
+    <div class="tab" onclick="showPage('strategy',this)">🧠 Stratégie</div>
+    <div class="tab" onclick="showPage('groups',this)">🗂️ Groupes</div>
+    <div class="tab" onclick="showPage('bracket',this)">🏟️ Tableau Final</div>
+  </div>
+</nav>
+<main class="main">
+
+<!-- ===== DASHBOARD ===== -->
+<div id="page-dashboard" class="page active">
+  <!-- BANKROLL HERO -->
+  <div class="br-hero">
+    <div>
+      <div class="br-main-val" id="hero-br">175.00€</div>
+      <div class="br-main-lbl">Bankroll unique</div>
+      <div class="br-main-sub" id="hero-pnl" style="color:var(--muted)">P&L : 0.00€ · Départ : 175€</div>
+    </div>
+    <div>
+      <div class="br-exposure-bar">
+        <div class="br-exp-header">
+          <span>Exposition actuelle</span>
+          <span id="exp-pct-label" style="font-weight:700;color:var(--text)">0% / 40% max</span>
+        </div>
+        <div class="br-exp-track"><div class="br-exp-fill" id="exp-bar" style="width:0%;background:var(--accent)"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px;">
+          <span id="exp-amt-label">0.00€ engagés</span>
+          <span id="exp-limit-label">limite : 70.00€</span>
+        </div>
+      </div>
+    </div>
+    <div class="br-stats-grid">
+      <div class="br-stat"><div class="br-stat-val pos" id="hs-won">0</div><div class="br-stat-lbl">Gagnés</div></div>
+      <div class="br-stat"><div class="br-stat-val neg" id="hs-lost">0</div><div class="br-stat-lbl">Perdus</div></div>
+      <div class="br-stat"><div class="br-stat-val" id="hs-wr" style="color:var(--muted)">—</div><div class="br-stat-lbl">Win rate</div></div>
+    </div>
+  </div>
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi c-gold"><div class="kpi-icon">📈</div><div class="kpi-val" id="kpi-roi">+0.0%</div><div class="kpi-lbl">ROI global</div><div class="kpi-sub" id="kpi-roi-sub">0.00€ misés</div></div>
+    <div class="kpi c-blue"><div class="kpi-icon">🎯</div><div class="kpi-val" id="kpi-avg-cote">—</div><div class="kpi-lbl">Cote moyenne</div><div class="kpi-sub" id="kpi-avg-mise">—</div></div>
+    <div class="kpi c-green"><div class="kpi-icon">💹</div><div class="kpi-val" id="kpi-gains">0.00€</div><div class="kpi-lbl">Gains bruts</div><div class="kpi-sub" id="kpi-lt-count">0 paris LT</div></div>
+    <div class="kpi c-purple"><div class="kpi-icon">🏆</div><div class="kpi-val" id="kpi-lt-retour">0.00€</div><div class="kpi-lbl">Retour pot. LT</div><div class="kpi-sub" id="kpi-lt-engaged">0.00€ engagés LT</div></div>
+    <div class="kpi c-blue"><div class="kpi-icon">⚡</div><div class="kpi-val" id="kpi-daily-retour">0.00€</div><div class="kpi-lbl">Retour pot. QD</div><div class="kpi-sub" id="kpi-total-retour">Total : 0.00€</div></div>
+    <div class="kpi c-red"><div class="kpi-icon">📉</div><div class="kpi-val" id="kpi-drawdown">0.00€</div><div class="kpi-lbl">Max drawdown</div><div class="kpi-sub" id="kpi-losing-streak">série: 0 défaites</div></div>
+  </div>
+  <!-- CHART -->
+  <div class="chart-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="chart-title">📉 Courbe de bankroll</div>
+      <div style="font-size:10px;color:var(--muted)" id="chart-sub">Unique bankroll 175€ · Kelly unifié</div>
+    </div>
+    <canvas id="bankrollChart" height="180"></canvas>
+  </div>
+  <div class="panel-grid">
+    <div class="panel">
+      <div class="panel-title">📊 Statistiques</div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;"><span style="font-size:12px;color:var(--muted)">Total misé</span><span class="mono" id="s-mise">0.00€</span></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;"><span style="font-size:12px;color:var(--muted)">Gains bruts</span><span class="mono pos" id="s-gains">0.00€</span></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;"><span style="font-size:12px;color:var(--muted)">Paris quotidiens</span><span class="mono" id="s-daily-c">0</span></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;"><span style="font-size:12px;color:var(--muted)">Paris long terme</span><span class="mono" id="s-lt-c">0</span></div>
+        <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--muted)">Meilleur pari</span><span style="font-size:11px;color:var(--gold);font-weight:600;text-align:right;max-width:180px" id="s-best">—</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📊 Performance par type</div>
+      <div id="type-perf-table" style="font-size:11px;"></div>
+      <canvas id="typeChart" style="display:none;" height="1"></canvas>
+    </div>
+  </div>
+  <!-- CALIBRATION PANEL -->
+  <div class="panel-grid" style="margin-bottom:20px;">
+    <div class="panel">
+      <div class="panel-title">🎯 Calibration des estimations</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">Compare mes probabilités estimées vs résultats réels. Nécessite ≥3 paris par bucket.</div>
+      <div id="calibration-table" style="font-size:11px;"></div>
+      <div id="calibration-score" style="margin-top:8px;font-size:11px;"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📈 Closing Line Value (CLV)</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">Renseigne la cote de fermeture (juste avant le match) pour mesurer la qualité de tes entrées.</div>
+      <div id="clv-table" style="font-size:11px;color:var(--muted);">Aucune donnée CLV — renseigne les cotes de fermeture via ✏️ sur chaque pari résolu.</div>
+    </div>
+  </div>
+  <div class="tcard">
+    <div class="thead-row"><div class="thead-title">🕐 Paris récents</div><button class="btn btn-ghost btn-sm" onclick="showPage('bets',document.querySelectorAll('.tab')[3])">Voir tous →</button></div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%"><table><thead><tr><th>Match</th><th>Paris</th><th>Type</th><th>BK</th><th>Cote</th><th>Mise</th><th>%BR</th><th>Statut</th><th>P&L</th><th>Actions</th></tr></thead>
+    <tbody id="recent-tbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ===== CALENDRIER ===== -->
+<div id="page-calendar" class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div><div class="eyebrow">WC2026</div><div class="section-title" style="margin-bottom:0">Calendrier & Validation</div></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost btn-sm" onclick="calNav(-1)">◀</button>
+      <button class="btn btn-primary btn-sm" onclick="calToday()">Aujourd'hui</button>
+      <button class="btn btn-ghost btn-sm" onclick="calNav(1)">▶</button>
+    </div>
+  </div>
+  <div id="cal-overdue-alert" style="display:none;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--red);line-height:1.8;flex-direction:column;gap:4px;"></div>
+  <div id="cal-date-label" style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--accent);margin-bottom:14px;letter-spacing:1px;"></div>
+  <div id="cal-validate-zone" style="margin-bottom:18px;"></div>
+  <div id="cal-week" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:18px;"></div>
+  <div class="tcard">
+    <div class="thead-row"><div class="thead-title">⏳ Paris en attente de résultat</div><span id="cal-pending-count" style="font-size:11px;color:var(--muted)"></span></div>
+    <table><thead><tr><th>Date</th><th>Match</th><th>Paris</th><th>Type</th><th>BK</th><th>Cote</th><th>Mise</th><th>%BR</th><th>Retour pot.</th><th>Résultat</th></tr></thead>
+    <tbody id="cal-pending-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- ===== RECOS IA ===== -->
+<div id="page-recos" class="page">
+  <div class="eyebrow">Intelligence Artificielle</div>
+  <div class="section-title">Recommandations IA — Paris du jour</div>
+  <div class="info-banner">ℹ️ <div>Charge les cotes live Winamax + Betclic via l'API, puis génère le message. Les cotes réelles seront automatiquement incluses dans le prompt envoyé à Claude.</div></div>
+  <div id="exposure-warning-recos" class="exposure-warning"></div>
+
+  <!-- LIVE ODDS LOADER -->
+  <div style="background:linear-gradient(135deg,rgba(34,197,94,.07),rgba(34,197,94,.01));border:1px solid rgba(34,197,94,.25);border-radius:10px;padding:16px;margin-bottom:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:7px;">📡 Cotes live Winamax + Betclic</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-sm" style="background:var(--green);color:#000;font-weight:700;" onclick="loadLiveOdds()">🔄 Charger les cotes</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearLiveOdds()" style="display:none;" id="clear-odds-btn">✕ Effacer</button>
+      </div>
+    </div>
+    <div id="live-odds-status" style="font-size:11px;color:var(--muted);margin-bottom:8px;">← Clique pour récupérer les cotes des matchs CdM 2026 en cours et à venir</div>
+    <div id="live-odds-display" style="display:none;">
+      <div style="background:rgba(0,0,0,.3);border-radius:7px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#9ab0cc;max-height:200px;overflow-y:auto;line-height:1.6;" id="live-odds-content"></div>
+    </div>
+  </div>
+
+  <div class="request-box">
+    <div class="request-title">📤 Étape 1 — Générer le message</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+      <select id="reco-phase" class="finp" style="width:195px;padding:6px 10px;">
+        <option value="groupes">⚽ Phase de groupes</option>
+        <option value="huitiemes">🔟 Huitièmes</option>
+        <option value="quarts">4️⃣ Quarts</option>
+        <option value="demis">🔶 Demi-finales</option>
+        <option value="finale">🏆 Finale</option>
+      </select>
+      <button class="btn btn-gold" onclick="generatePrompt()">📋 Générer le message</button>
+    </div>
+    <div class="request-prompt" id="request-prompt-text">← Charge les cotes puis clique "Générer"</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+      <button class="btn btn-ghost btn-sm" id="copy-prompt-btn" onclick="copyPrompt()" style="display:none;">📋 Copier</button>
+    </div>
+  </div>
+  <div class="import-zone">
+    <div class="import-title">📥 Étape 2 — Colle la réponse JSON</div>
+    <textarea class="import-textarea" id="import-json">[{"match":"Germany vs Curacao — Dimanche 14 juin 19h00","pari":"Plus de 4.5 buts","type":"simple","bookmaker":"Betclic","cote":2.00,"cotes_comparatif":"Betclic 2.00 / Winamax 1.66","mise_pct":4,"rationale":"xG projeté Allemagne 4.10 vs Curaçao 0.30 (consensus modèles). Kalshi 94% victoire Allemagne. Curaçao 5-1 vs Australie mars 2026. Wirtz + Musiala + Havertz. Betclic 2.00 vs Winamax 1.66 = +20% rendement.","rationale_tags":["stats","value","forme"],"edge_pct":13,"confidence":"haute","label":"daily"}]</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+      <button class="btn btn-primary" onclick="importRecos()">⚡ Importer</button>
+      <span id="import-status" style="font-size:11px;color:var(--muted);"></span>
+    </div>
+  </div>
+  <div id="pending-recos-container"></div>
+</div>
+
+<!-- ===== LONG TERME ===== -->
+<div id="page-longterm" class="page">
+  <div class="eyebrow">Même bankroll — étiquette LT</div>
+  <div class="section-title">Paris Long Terme & Opportunités</div>
+  <div class="info-banner" style="border-color:rgba(168,85,247,.3);background:linear-gradient(135deg,rgba(168,85,247,.07),rgba(168,85,247,.01));color:#c4a0f0;">
+    💡 <div>Les paris LT sont dimensionnés par <strong>Kelly sur la bankroll unique (175€)</strong> — exactement comme les paris quotidiens. L'étiquette "LT" sert uniquement au suivi. Deux leviers : <strong>Paris pré-tournoi</strong> (vainqueur, buteur, finaliste à placer dès le départ) et <strong>Scanner live</strong> (opportunités détectées en cours de tournoi quand les stats créent de la value).</div>
+  </div>
+  <!-- LT KPIs -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;">
+    <div class="kpi c-purple"><div class="kpi-icon">🏆</div><div class="kpi-val" id="lt-kpi-count">0</div><div class="kpi-lbl">Paris LT ouverts</div><div class="kpi-sub" id="lt-kpi-engaged">0.00€ engagés</div></div>
+    <div class="kpi c-gold"><div class="kpi-icon">💰</div><div class="kpi-val" id="lt-kpi-retour">0.00€</div><div class="kpi-lbl">Retour potentiel</div><div class="kpi-sub" id="lt-kpi-pct">0% bankroll</div></div>
+    <div class="kpi c-green"><div class="kpi-icon">✅</div><div class="kpi-val" id="lt-kpi-won">0</div><div class="kpi-lbl">LT gagnés</div><div class="kpi-sub" id="lt-kpi-won-amt">+0.00€</div></div>
+    <div class="kpi c-blue"><div class="kpi-icon">📊</div><div class="kpi-val" id="lt-kpi-avgcote">—</div><div class="kpi-lbl">Cote LT moy.</div><div class="kpi-sub">kelly unifié 175€</div></div>
+  </div>
+  <!-- LT PRET-TOURNOI -->
+  <!-- LT LIVE ODDS LOADER -->
+  <div style="background:linear-gradient(135deg,rgba(245,200,66,.07),rgba(245,200,66,.02));border:1px solid rgba(245,200,66,.25);border-radius:10px;padding:16px;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:7px;">📡 Cotes antepost live (Winamax + Betclic)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="debugAPI()" style="color:var(--muted);font-size:10px;">🔍 Debug API</button>
+        <button class="btn btn-gold btn-sm" onclick="loadLTOdds()">🔄 Charger les cotes LT</button>
+      </div>
+    </div>
+    <div id="lt-odds-status" style="font-size:11px;color:var(--muted);margin-bottom:8px;">← Récupère les cotes vainqueur, meilleur buteur, finaliste, etc. en temps réel</div>
+    <div id="lt-odds-display" style="display:none;">
+      <div style="background:rgba(0,0,0,.3);border-radius:7px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#9ab0cc;max-height:200px;overflow-y:auto;line-height:1.6;" id="lt-odds-content"></div>
+    </div>
+    <!-- DEBUG PANEL -->
+    <div id="debug-panel" style="display:none;margin-top:10px;">
+      <div style="background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:7px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#9ab0cc;max-height:300px;overflow-y:auto;line-height:1.5;white-space:pre-wrap;" id="debug-content">…</div>
+      <button class="btn btn-ghost btn-sm" onclick="copyDebug()" style="margin-top:6px;font-size:10px;">📋 Copier le debug</button>
+    </div>
+  </div>
+
+  <div class="request-box" style="border-color:rgba(245,200,66,.3);">
+    <div class="request-title">📤 Paris pré-tournoi (vainqueur, buteur, finaliste…)</div>
+    <button class="btn btn-gold btn-sm" onclick="generateLTPrompt()" style="margin-bottom:8px;">📋 Générer le message LT</button>
+    <div class="request-prompt" id="lt-prompt-text">← Clique pour générer</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="btn btn-ghost btn-sm" id="copy-lt-btn" onclick="copyLTPrompt()" style="display:none;">📋 Copier</button></div>
+  </div>
+  <div class="import-zone" style="border-color:rgba(245,200,66,.3);">
+    <div class="import-title" style="color:var(--gold);">📥 Colle la réponse JSON (LT pré-tournoi)</div>
+    <textarea class="import-textarea" id="lt-import-json" placeholder='[{"match":"CdM 2026","pari":"Espagne vainqueur","type":"longterm","bookmaker":"Unibet","cote":5.50,"mise_pct":3,"rationale":"...","rationale_tags":["historique","tirage"],"edge_pct":6,"confidence":"haute","label":"longterm"}]'></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-gold" onclick="importLTRecos()">⚡ Importer LT</button><span id="lt-import-status" style="font-size:11px;color:var(--muted);"></span></div>
+  </div>
+  <div id="lt-pending-container"></div>
+  <!-- LT LIVE SCANNER -->
+  <div style="margin:22px 0 10px;"><div class="eyebrow">En cours de tournoi</div><div style="font-size:14px;font-weight:700;color:var(--text);">🔭 Scanner les opportunités LT live</div></div>
+  <div style="background:linear-gradient(135deg,rgba(168,85,247,.07),rgba(168,85,247,.02));border:1px solid rgba(168,85,247,.25);border-radius:10px;padding:16px;margin-bottom:14px;">
+    <div style="font-size:12px;color:#c4a0f0;margin-bottom:12px;line-height:1.6;">Renseigne les stats du tournoi en cours → je détecte les markets LT où la cote n'a pas encore intégré la réalité (joueur en forme, équipe surprise, favori fragilisé, tableau de route libéré).</div>
+    <div class="fg"><label class="flbl">Contexte actuel du tournoi (buts, classements, surprises, blessures)</label>
+    <textarea id="lt-live-context" class="import-textarea" style="height:110px;" placeholder="Ex: Mbappé 3 buts en 2 matchs @6.0, Kane 2 buts @4.5. France 1ère groupe I. Argentine éliminée. Brésil gardien blessé. Haaland 4 buts @3.5 mais Norvège risque sortir en quart..."></textarea></div>
+    <div style="display:flex;gap:8px;align-items:center;"><button class="btn btn-purple btn-sm" onclick="generateLTLivePrompt()">🔭 Scanner</button><span style="font-size:11px;color:var(--muted)">→ génère un message à envoyer à Claude</span></div>
+    <div class="request-prompt" id="lt-live-prompt-text" style="margin-top:8px;display:none;"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:5px;"><button class="btn btn-ghost btn-sm" id="copy-lt-live-btn" onclick="copyLTLivePrompt()" style="display:none;">📋 Copier</button></div>
+  </div>
+  <div class="import-zone" style="border-color:rgba(168,85,247,.3);">
+    <div class="import-title" style="color:var(--purple);">📥 Colle la réponse JSON (scanner live)</div>
+    <textarea class="import-textarea" id="lt-live-import-json"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-purple btn-sm" onclick="importLTLiveRecos()">⚡ Importer</button><span id="lt-live-import-status" style="font-size:11px;color:var(--muted);"></span></div>
+  </div>
+  <div id="lt-live-pending-container"></div>
+  <!-- LT TABLE -->
+  <div class="tcard">
+    <div class="thead-row"><div class="thead-title">🏆 Tous les paris long terme</div></div>
+    <table><thead><tr><th>Date</th><th>Pari</th><th>Rationale</th><th>BK</th><th>Cote</th><th>Mise</th><th>%BR</th><th>Retour pot.</th><th>Statut</th><th>P&L</th><th>Actions</th></tr></thead>
+    <tbody id="lt-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- ===== MES PARIS ===== -->
+<div id="page-bets" class="page">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div><div class="eyebrow">Suivi complet</div><div class="section-title" style="margin-bottom:0">Mes Paris</div></div>
+    <button class="btn btn-gold" onclick="openAddModal()">+ Ajouter manuellement</button>
+  </div>
+  <div class="fbar">
+    <button class="fbtn active" onclick="filterBets('all',this)">Tous</button>
+    <button class="fbtn" onclick="filterBets('pending',this)">⏳ En cours</button>
+    <button class="fbtn" onclick="filterBets('won',this)">✅ Gagnés</button>
+    <button class="fbtn" onclick="filterBets('lost',this)">❌ Perdus</button>
+    <button class="fbtn" onclick="filterBets('daily',this)">💧 Quotidiens</button>
+    <button class="fbtn" onclick="filterBets('longterm',this)">🏆 Long terme</button>
+    <button class="fbtn" onclick="filterBets('combi',this)">🔀 Combinés</button>
+    <button class="fbtn" onclick="filterBets('buteur',this)">👟 Buteurs</button>
+  </div>
+  <!-- Desktop table -->
+  <div class="tcard desktop-bets-table">
+    <table><thead><tr><th>Date</th><th>Match</th><th>Paris + Rationale</th><th>Type</th><th>Label</th><th>BK</th><th>Cote</th><th>Mise</th><th>%BR</th><th>Retour pot.</th><th>Statut</th><th>P&L</th><th>Actions</th></tr></thead>
+    <tbody id="all-bets-tbody"></tbody></table>
+  </div>
+  <!-- Mobile cards -->
+  <div class="mobile-bets-cards" id="mobile-bets-cards" style="display:none;"></div>
+</div>
+
+<!-- ===== STRATÉGIE ===== -->
+<div id="page-strategy" class="page">
+  <div class="eyebrow">Méthode</div><div class="section-title">Stratégie & Sauvegarde</div>
+  <div class="sblock">
+    <h3>💰 Bankroll unique 175€ — Kelly unifié</h3>
+    <p style="margin-bottom:10px">Un seul pot, une seule règle : <strong style="color:var(--text)">l'exposition totale (paris en cours non résolus) ne dépasse jamais 40% de la bankroll</strong>, soit 70€ au départ. C'est la règle #1 d'un parieur professionnel — elle te protège du scénario noir où tout se retourne en même temps.</p>
+    <div style="background:var(--surface2);padding:10px;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);margin-bottom:10px;">f* = (p×(b+1)−1)/b × 0.25 &nbsp;·&nbsp; <span style="color:var(--muted)">Kelly fractionné 25%</span></div>
+    <div style="background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.15);border-radius:7px;padding:10px;font-size:11px;color:#9ab0cc;margin-bottom:10px;"><strong style="color:var(--accent)">Mise dynamique :</strong> toujours calculée sur la bankroll courante. À 175€ : 5% = 8.75€. À 250€ : 5% = 12.50€. Sous 120€ : mode conservateur, mise max 3%.</div>
+    <ul>
+      <li>Paris simples/handicap avec value : 4–8% de la bankroll</li>
+      <li>Combinés (max 1/semaine, edge cumulé >10%) : 2–4%</li>
+      <li>Buteurs/props : 1–3%</li>
+      <li>Long terme (vainqueur, buteur, finaliste, LT live) : 3–6%</li>
+      <li>Exposition totale max : 40% (tous paris confondus, quotidiens + LT)</li>
+    </ul>
+  </div>
+  <div class="sblock">
+    <h3>📐 Calculateur Kelly</h3>
+    <div class="frow" style="margin-top:6px;">
+      <div class="fg"><label class="flbl">Prob. estimée (%)</label><input type="number" id="kelly-p" class="finp" placeholder="55" min="1" max="99"></div>
+      <div class="fg"><label class="flbl">Cote décimale</label><input type="number" id="kelly-c" class="finp" placeholder="2.10" step="0.01"></div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="calcKelly()">Calculer</button>
+    <div id="kelly-result" style="display:none;margin-top:10px;" class="import-zone"></div>
+  </div>
+  <div class="sblock">
+    <h3>🔍 Diagnostic de synchronisation</h3>
+    <p style="margin-bottom:10px;">Affiche l'état réel de la connexion JSONBin sur cet appareil.</p>
+    <button class="btn btn-primary" onclick="runSyncDiagnostic()">🔍 Diagnostiquer</button>
+    <div id="sync-diag-result" style="font-size:11px;margin-top:8px;font-family:'JetBrains Mono',monospace;white-space:pre-wrap;background:rgba(0,0,0,.2);padding:10px;border-radius:6px;"></div>
+  </div>
+
+  <div class="sblock">
+    <h3>🔄 Forcer la synchronisation JSONBin</h3>
+    <p style="margin-bottom:10px;">Si tes données n'apparaissent pas sur mobile, clique ce bouton depuis le PC pour forcer l'envoi vers JSONBin.</p>
+    <button class="btn btn-primary" onclick="forceSyncToJSONBin()">☁️ Forcer sync vers JSONBin</button>
+    <div id="force-sync-result" style="font-size:11px;margin-top:8px;"></div>
+  </div>
+
+  <div class="sblock">
+    <h3>💾 Sauvegarde & restauration</h3>
+    <p style="margin-bottom:12px;">Sauvegarde automatique sur ton compte Claude (☁️ cross-device). L'export JSON est ton filet de sécurité définitif.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="btn btn-primary" onclick="exportSave()">⬇️ Exporter</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Importer</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importSave(event)">
+    </div>
+    <div id="save-status-msg" style="font-size:11px;color:var(--muted);"></div>
+    <div style="margin-top:10px;background:rgba(0,0,0,.2);border-radius:7px;padding:10px;font-size:11px;color:#9ab0cc;">
+      • Même ordi/navigateur : auto-sauvegardé à chaque action.<br>
+      • Autre appareil (même compte Claude) : ☁️ sync s'active automatiquement.<br>
+      • Filet ultime : exporte le JSON, envoie-toi par mail ou Google Drive.
+    </div>
+  </div>
+</div>
+
+<!-- ===== GROUPES ===== -->
+<div id="page-groups" class="page">
+  <div class="eyebrow">FIFA World Cup 2026</div><div class="section-title">Les 12 Groupes</div>
+  <div class="groups-grid" id="groups-grid"></div>
+</div>
+
+<!-- ===== TABLEAU FINAL ===== -->
+<div id="page-bracket" class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div><div class="eyebrow">WC2026</div><div class="section-title" style="margin-bottom:0">Tableau Final</div></div>
+    <div style="display:flex;gap:8px;"><button class="btn btn-ghost btn-sm" onclick="resetBracket()" style="color:var(--muted)">↺ Réinit.</button><button class="btn btn-primary btn-sm" onclick="renderBracket()">🔄 Actualiser</button></div>
+  </div>
+  <div class="request-box" style="margin-bottom:14px;">
+    <div class="request-title">📤 Demander la mise à jour à Claude</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Claude recherche les résultats réels du tournoi et met à jour le tableau d'un coup.</div>
+    <button class="btn btn-gold btn-sm" onclick="generateBracketPrompt()">📋 Générer le message</button>
+    <div class="request-prompt" id="bracket-prompt-text" style="margin-top:8px;min-height:32px;">← Clique pour générer</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:5px;"><button class="btn btn-ghost btn-sm" id="copy-bracket-btn" onclick="copyBracketPrompt()" style="display:none;">📋 Copier</button></div>
+  </div>
+  <div class="import-zone" style="margin-bottom:14px;">
+    <div class="import-title">📥 Colle la réponse JSON</div>
+    <textarea class="import-textarea" id="bracket-import-json"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;"><button class="btn btn-primary" onclick="importBracket()">⚡ Mettre à jour</button><span id="bracket-import-status" style="font-size:11px;color:var(--muted);"></span></div>
+  </div>
+  <div id="champion-zone" style="display:none;" class="champion-display">
+    <div style="font-size:44px;margin-bottom:6px;">🏆</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:var(--gold)" id="champion-name">—</div>
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Champion du Monde 2026</div>
+  </div>
+  <div class="bracket-wrap"><div class="bracket" id="bracket-root"></div></div>
+</div>
+
+</main>
+
+<!-- MODAL ADD -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">➕ Ajouter un pari</div><button class="modal-close" onclick="closeModal('modal-add')">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label class="flbl">Label</label>
+        <select id="f-label" class="finp"><option value="daily">💧 Quotidien</option><option value="longterm">🏆 Long terme</option></select>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flbl">Date</label><input type="date" id="f-date" class="finp"></div>
+        <div class="fg"><label class="flbl">Phase</label><select id="f-phase" class="finp"><option>Groupes</option><option>Huitièmes</option><option>Quarts</option><option>Demis</option><option>Finale</option><option>Long terme</option></select></div>
+      </div>
+      <div class="fg"><label class="flbl">Match</label><input type="text" id="f-match" class="finp" placeholder="France vs Sénégal"></div>
+      <div class="fg"><label class="flbl">Pari</label><input type="text" id="f-pari" class="finp" placeholder="Victoire France, Mbappé buteur..."></div>
+      <div class="frow">
+        <div class="fg"><label class="flbl">Type</label><select id="f-type" class="finp"><option value="simple">⚽ Simple</option><option value="combi">🔀 Combiné</option><option value="buteur">👟 Buteur</option><option value="longterm">🏆 Long terme</option><option value="handicap">📐 Handicap</option><option value="score">🎯 Score exact</option></select></div>
+        <div class="fg"><label class="flbl">Bookmaker</label><select id="f-bk" class="finp"><option value="winamax">Winamax</option><option value="unibet">Unibet</option><option value="betclic">Betclic</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flbl">Cote</label><input type="number" id="f-cote" class="finp" step="0.01" placeholder="2.10"></div>
+        <div class="fg"><label class="flbl">Mise (€)</label><input type="number" id="f-mise" class="finp" step="0.5" placeholder="7.00"></div>
+      </div>
+      <div class="fg"><label class="flbl">Rationale</label><input type="text" id="f-note" class="finp" placeholder="Justification..."></div>
+      <div id="f-preview" style="display:none;background:var(--surface2);border-radius:7px;padding:9px;font-size:12px;margin-top:4px;">Gain pot. : <strong id="f-preview-val" style="color:var(--gold);font-family:'JetBrains Mono',monospace;"></strong></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-add')">Annuler</button><button class="btn btn-gold" onclick="saveBet()">Enregistrer</button></div>
+  </div>
+</div>
+<!-- MODAL EDIT -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">✏️ Modifier</div><button class="modal-close" onclick="closeModal('modal-edit')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="ef-id">
+      <div class="fg"><label class="flbl">Statut</label><select id="ef-status" class="finp"><option value="pending">⏳ En cours</option><option value="won">✅ Gagné</option><option value="lost">❌ Perdu</option><option value="void">🚫 Annulé</option></select></div>
+      <div class="frow"><div class="fg"><label class="flbl">Cote</label><input type="number" id="ef-cote" class="finp" step="0.01"></div><div class="fg"><label class="flbl">Mise</label><input type="number" id="ef-mise" class="finp" step="0.5"></div></div>
+      <div class="fg"><label class="flbl">Cote de fermeture <span style="color:var(--muted);font-weight:400">(juste avant le match — pour CLV)</span></label><input type="number" id="ef-clv" class="finp" step="0.01" placeholder="ex: 1.72"></div>
+      <div class="fg"><label class="flbl">Rationale</label><input type="text" id="ef-note" class="finp"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-red btn-sm" onclick="deleteBet()">🗑</button><button class="btn btn-ghost" onclick="closeModal('modal-edit')">Annuler</button><button class="btn btn-primary" onclick="saveEditBet()">Sauvegarder</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ==================== STATE ====================
+// ==================== JSONBIN SYNC ====================
+const JSONBIN_KEY = '$2a$10$TJZC2G64LxGFRdfgSoxn9e2wQaRrRVKDPL93TmrrtqwcwqXhjuAdK';
+const JSONBIN_BIN = '6a2bf1d9da38895dfeb46adc';
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN}`;
+const LS = 'wc2026v4ls'; // fallback localStorage
+const INIT = {BR:175, bets:[], nid:1, bracket:{matches:{}}, skipped:[]};
+let S = {...INIT};
+let _saveTimer = null;
+
+async function _jbGet(){
+  const r = await fetch(JSONBIN_URL+'/latest', {
+    headers: {'X-Master-Key': JSONBIN_KEY, 'X-Bin-Meta': 'false'}
+  });
+  if(!r.ok){
+    const txt = await r.text().catch(()=>'');
+    throw new Error(`HTTP ${r.status}: ${txt.slice(0,100)}`);
+  }
+  return await r.json();
+}
+
+async function _jbSet(data){
+  try{
+    const r = await fetch(JSONBIN_URL, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json','X-Master-Key': JSONBIN_KEY},
+      body: JSON.stringify(data)
+    });
+    return r.ok;
+  } catch(e){ return false; }
+}
+
+// Correct seed data — used to repair bad localStorage state
+const SEED_DATA = {"BR": 175, "bets": [{"id": 2, "date": "2026-06-10", "phase": "groupes", "match": "CdM 2026", "pari": "Espagne vainqueur du tournoi", "type": "longterm", "bk": "winamax", "cote": 5.5, "mise": 5.25, "mise_pct": 3, "note": "Champion Europe 2024.", "rtags": ["historique", "forme", "value"], "label": "longterm", "status": "pending"}, {"id": 3, "date": "2026-06-10", "phase": "groupes", "match": "CdM 2026", "pari": "Allemagne vainqueur du tournoi", "type": "longterm", "bk": "winamax", "cote": 16, "mise": 5.25, "mise_pct": 3, "note": "Musiala-Wirtz-Kimmich.", "rtags": ["tirage", "historique", "value", "forme"], "label": "longterm", "status": "pending"}, {"id": 4, "date": "2026-06-10", "phase": "groupes", "match": "CdM 2026", "pari": "Olise meilleur passeur du tournoi", "type": "longterm", "bk": "winamax", "cote": 7, "mise": 5.25, "mise_pct": 3, "note": "22 buts + 31 passes Bayern.", "rtags": ["forme", "stats", "value", "tirage"], "label": "longterm", "status": "pending"}, {"id": 5, "date": "2026-06-10", "phase": "groupes", "match": "CdM 2026", "pari": "Maroc demi-finaliste", "type": "longterm", "bk": "unibet", "cote": 10, "mise": 5.25, "mise_pct": 3, "note": "Demi-finaliste 2022.", "rtags": ["historique", "value", "forme"], "label": "longterm", "status": "pending"}, {"id": 7, "date": "2026-06-10", "phase": "groupes", "match": "CdM 2026", "pari": "France vainqueur du tournoi", "type": "longterm", "bk": "winamax", "cote": 10, "mise": 10, "mise_pct": 3, "note": "N1 FIFA. Mbappe + Dembele + Olise.", "rtags": ["historique", "tirage", "value", "forme"], "label": "longterm", "status": "pending"}, {"id": 10, "date": "2026-06-10", "phase": "groupes", "match": "Canada vs Bosnia Herzegovina", "pari": "Les deux equipes marquent NON", "type": "simple", "bk": "betclic", "cote": 1.69, "mise": 7, "mise_pct": 4, "note": "Davies absent.", "rtags": ["blessure", "stats", "value"], "label": "daily", "status": "pending"}, {"id": 11, "date": "2026-06-10", "phase": "groupes", "match": "Mexico vs South Africa", "pari": "Mexique Clean Sheet", "type": "simple", "bk": "betclic", "cote": 1.55, "mise": 8.75, "mise_pct": 5, "note": "7 clean sheets sur 10 matchs.", "rtags": ["forme", "stats", "value", "domicile"], "label": "daily", "status": "won"}, {"id": 12, "date": "2026-06-10", "phase": "Long terme", "match": "CdM 2026", "pari": "Mbappe meilleur buteur du tournoi Golden Boot", "type": "longterm", "bk": "winamax", "cote": 6, "mise": 5, "mise_pct": 4, "note": "Golden Boot 2022.", "rtags": ["historique", "forme", "tirage", "value"], "label": "longterm", "status": "pending"}, {"id": 13, "date": "2026-06-11", "phase": "groupes", "match": "Korea Republic vs Czechia", "pari": "Les deux equipes marquent OUI", "type": "simple", "bk": "betclic", "cote": 1.78, "mise": 5.25, "mise_pct": 3, "note": "Son + Lee Kang-in vs Schick.", "rtags": ["stats", "forme", "value"], "label": "daily", "status": "won"}, {"id": 14, "date": "2026-06-12", "phase": "groupes", "match": "Germany vs Curacao", "pari": "Plus de 4.5 buts", "type": "simple", "bk": "betclic", "cote": 2.0, "mise": 7, "mise_pct": 4, "note": "xG Allemagne 4.10.", "rtags": ["stats", "value", "forme"], "label": "daily", "status": "pending", "prob_est": 63}], "nid": 15, "bracket": {"matches": {}}, "skipped": [{"pari": "Olise meilleur passeur du tournoi", "match": "CdM 2026", "date": "2026-06-10"}, {"pari": "France vainqueur du tournoi", "match": "CdM 2026", "date": "2026-06-10"}, {"pari": "Victoire Mexique handicap", "match": "Mexico vs South Africa", "date": "2026-06-10"}, {"pari": "Moins de 2.5 buts", "match": "Canada vs Bosnia", "date": "2026-06-10"}, {"pari": "Nul mi-temps", "match": "Canada vs Bosnia", "date": "2026-06-11"}, {"pari": "Moins de 2.5 buts", "match": "USA vs Paraguay", "date": "2026-06-11"}]};
+
+async function loadState(){
+  _setSI('…');
+  // 1. Try JSONBin first (cross-device sync)
+  let jb = null;
+  let jbError = null;
+  try {
+    jb = await _jbGet();
+  } catch(e) {
+    jbError = e.message || String(e);
+  }
+  const jbValid = jb && Array.isArray(jb.bets) && jb.bets.length > 0;
+  window._debugSync = {jb: jb ? `${jb.bets?.length||0} paris, nid=${jb.nid}` : 'null', jbError, jbValid};
+  
+  if(jbValid){
+    S = {...INIT, ...jb};
+    // Ensure all required fields exist
+    if(!S.bets) S.bets = [];
+    if(!S.bracket) S.bracket = {matches:{}};
+    if(!S.skipped) S.skipped = [];
+    if(!S.nid) S.nid = 1;
+    _setSI('cloud');
+    try{ localStorage.setItem(LS, JSON.stringify(S)); } catch(e){}
+    return;
+  }
+  
+  // 2. Fallback to localStorage
+  try{
+    const lv = localStorage.getItem(LS);
+    if(lv){
+      const parsed = JSON.parse(lv);
+      if(parsed && Array.isArray(parsed.bets)){
+        // Check if localStorage has the correct data (nid >= 15 means it has all bets)
+        const hasCorrectData = parsed.nid && parsed.nid >= 15 && parsed.bets.length >= 10;
+        if(hasCorrectData){
+          S = {...INIT, ...parsed};
+          if(!jbValid && S.bets.length > 0){
+            _setSI('…');
+            const ok = await _jbSet(S);
+            _setSI(ok ? 'cloud' : 'local');
+          } else {
+            _setSI('local');
+          }
+          return;
+        }
+      }
+    }
+  } catch(e){}
+  
+  // 3. Use seed data (correct initial state) and push to JSONBin
+  S = {...INIT, ...SEED_DATA};
+  _setSI('…');
+  try{ localStorage.setItem(LS, JSON.stringify(S)); } catch(e){}
+  const seedOk = await _jbSet(S);
+  _setSI(seedOk ? 'cloud' : 'fresh');
+}
+
+async function save(){
+  // Save to localStorage immediately (instant)
+  try{ localStorage.setItem(LS, JSON.stringify(S)); } catch(e){}
+  // Debounce JSONBin saves (max 1 per second to respect rate limits)
+  if(_saveTimer) clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(async()=>{
+    _setSI('…');
+    const ok = await _jbSet(S);
+    _setSI(ok ? 'cloud' : 'local');
+  }, 400);
+}
+
+// Ensure pending saves complete before the page is hidden/closed (mobile + desktop)
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden' && _saveTimer){
+    clearTimeout(_saveTimer);
+    _saveTimer = null;
+    _jbSet(S);
+  }
+});
+window.addEventListener('pagehide', ()=>{
+  if(_saveTimer){ clearTimeout(_saveTimer); _saveTimer = null; _jbSet(S); }
+});
+
+function _setSI(m){
+  const el=document.getElementById('save-indicator');if(!el)return;
+  const MAP={
+    cloud:{t:'☁️ Sync',c:'var(--green)'},
+    local:{t:'💾 Local',c:'var(--orange)'},
+    fresh:{t:'🆕 Nouveau',c:'var(--muted)'},
+    error:{t:'⚠️ Erreur',c:'var(--red)'},
+    '…':{t:'⏳ Sync…',c:'var(--muted)'}
+  };
+  const v=MAP[m]||MAP.error;
+  el.textContent=v.t; el.style.color=v.c;
+  const sm=document.getElementById('save-status-msg');
+  if(sm&&m!=='fresh'&&m!=='…'){
+    sm.textContent=m==='cloud'?'☁️ JSONBin — synchronisation PC ↔ mobile active.':
+      m==='local'?'💾 Local uniquement — JSONBin indisponible.':'⚠️ Erreur de sync.';
+    sm.style.color=v.c;
+  }
+}
+
+// ==================== COMPUTE ====================
+function compute(){
+  const BR=S.BR||175;
+  const bets=S.bets||[];
+  let br=BR;
+  bets.forEach(b=>{if(b.status==='won')br+=b.mise*(b.cote-1);if(b.status==='lost')br-=b.mise;});
+  const won=bets.filter(b=>b.status==='won');
+  const lost=bets.filter(b=>b.status==='lost');
+  const pending=bets.filter(b=>b.status==='pending');
+  const resolved=[...won,...lost];
+  const totalMise=bets.filter(b=>b.status!=='void').reduce((s,b)=>s+b.mise,0);
+  const gains=won.reduce((s,b)=>s+b.mise*(b.cote-1),0);
+  const pendingAmt=pending.reduce((s,b)=>s+b.mise,0);
+  const pnl=br-BR;
+  const roi=totalMise>0?pnl/totalMise*100:0;
+  const wr=resolved.length?won.length/resolved.length*100:0;
+  const avgCote=bets.length?bets.reduce((s,b)=>s+b.cote,0)/bets.length:0;
+  const avgMise=bets.length?bets.reduce((s,b)=>s+b.mise,0)/bets.length:0;
+  const bestBet=won.length?won.reduce((a,b)=>b.mise*(b.cote-1)>a.mise*(a.cote-1)?b:a):null;
+  const expPct=br>0?pendingAmt/br*100:0;
+  // LT stats — tous les paris avec label longterm, quel que soit le type
+  const ltBets=bets.filter(b=>b.label==='longterm'||b.type==='longterm');
+  const ltPending=ltBets.filter(b=>b.status==='pending');
+  const ltWon=ltBets.filter(b=>b.status==='won');
+  const ltEngaged=ltPending.reduce((s,b)=>s+b.mise,0);
+  const ltRetour=ltPending.reduce((s,b)=>s+b.mise*(b.cote-1),0); // gain net potentiel
+  const ltAvgCote=ltBets.length?ltBets.reduce((s,b)=>s+b.cote,0)/ltBets.length:0;
+  // Drawdown
+  let peak=BR,dd=0,streak=0,maxStreak=0,cur=0;
+  [...bets].sort((a,b)=>(a.date||'')>(b.date||'')?1:-1).forEach(b=>{
+    if(b.status==='won'){peak=Math.max(peak,br);cur=0;}
+    if(b.status==='lost'){dd=Math.max(dd,peak-br);cur++;maxStreak=Math.max(maxStreak,cur);}
+  });
+  // Losing streak current
+  let lstreak=0;
+  [...bets].sort((a,b)=>(a.date||'')>(b.date||'')?-1:1).some(b=>{
+    if(b.status==='lost'){lstreak++;return false;}
+    if(b.status==='won'){return true;}
+    return false;
+  });
+  // Calibration tracking — group resolved bets by prob bucket, compare estimated vs actual
+  const calibration = {};
+  const buckets = [[45,55,'50%'],[55,65,'60%'],[65,75,'70%'],[75,85,'80%'],[85,95,'90%']];
+  buckets.forEach(([lo,hi,label]) => {
+    const inBucket = resolved.filter(b => {
+      const p = b.prob_est; // stored at confirmation time
+      return p && p >= lo && p < hi;
+    });
+    const wonBucket = inBucket.filter(b => b.status === 'won');
+    calibration[label] = {
+      n: inBucket.length,
+      won: wonBucket.length,
+      actual: inBucket.length > 0 ? wonBucket.length / inBucket.length * 100 : null,
+      target: (lo + hi) / 2
+    };
+  });
+  // Overall calibration score (mean absolute error between estimated and actual)
+  const calBuckets = Object.values(calibration).filter(b => b.n >= 3);
+  const calMAE = calBuckets.length > 0
+    ? calBuckets.reduce((s,b) => s + Math.abs(b.target - b.actual), 0) / calBuckets.length
+    : null;
+  const dailyPendingBets=pending.filter(b=>b.label!=='longterm'&&b.type!=='longterm');
+  const dailyRetour=dailyPendingBets.reduce((s,b)=>s+b.mise*(b.cote-1),0);
+  const dailyEngaged=dailyPendingBets.reduce((s,b)=>s+b.mise,0);
+  const totalRetour=ltRetour+dailyRetour;
+  // Perf by type
+  const typePerf={};
+  ['simple','combi','buteur','longterm','handicap','score'].forEach(t=>{
+    const tb=bets.filter(b=>b.type===t||b.label===t);
+    const tw=tb.filter(b=>b.status==='won');
+    const tl=tb.filter(b=>b.status==='lost');
+    const tmise=tb.reduce((s,b)=>s+b.mise,0);
+    const tgains=tw.reduce((s,b)=>s+b.mise*(b.cote-1),0);
+    typePerf[t]={count:tb.length,won:tw.length,lost:tl.length,mise:tmise,gains:tgains,
+      roi:tmise>0?(tgains-tl.reduce((s,b)=>s+b.mise,0))/tmise*100:0,
+      wr:tw.length+tl.length>0?tw.length/(tw.length+tl.length)*100:null};
+  });
+  return{br,BR,pnl,roi,totalMise,gains,won:won.length,lost:lost.length,pending:pending.length,resolved:resolved.length,
+    pendingAmt,expPct,wr,avgCote,avgMise,bestBet,
+    ltBets:ltBets.length,ltPending:ltPending.length,ltEngaged,ltRetour,ltWon:ltWon.length,
+    ltWonAmt:ltWon.reduce((s,b)=>s+b.mise*(b.cote-1),0),ltAvgCote,
+    dailyRetour,dailyEngaged,totalRetour,typePerf,calibration,calMAE,
+    drawdown:dd,losingStreak:lstreak,maxLosingStreak:maxStreak,
+    dailyCount:bets.filter(b=>b.label==='daily').length};
+}
+
+// ==================== UI ====================
+let chart1,chart2;
+function updateUI(){
+  const C=compute();
+  // Ticker
+  (document.getElementById('tkr-br')||{style:{}}).textContent=C.br.toFixed(2)+'€';
+  (document.getElementById('tkr-br')||{style:{}}).className=C.br>=C.BR?'up':'down';
+  (document.getElementById('tkr-roi')||{style:{}}).textContent=(C.roi>=0?'+':'')+C.roi.toFixed(1)+'%';
+  (document.getElementById('tkr-roi')||{style:{}}).className=C.roi>=0?'up':'down';
+  // Header
+  const hbr=(document.getElementById('h-br')||{style:{}});hbr.textContent=C.br.toFixed(2)+'€';hbr.className='hstat-val '+(C.br>=C.BR?'up':'down');
+  const hroi=(document.getElementById('h-roi')||{style:{}});hroi.textContent=(C.roi>=0?'+':'')+C.roi.toFixed(1)+'%';hroi.style.color=C.roi>=0?'var(--green)':'var(--red)';
+  const hexp=(document.getElementById('h-exp')||{style:{}});hexp.textContent=C.expPct.toFixed(0)+'%';hexp.style.color=C.expPct>35?'var(--red)':C.expPct>25?'var(--orange)':'var(--muted)';
+  // Alerte paris non validés +48h
+  const now48=new Date();
+  const overdue48=(S.bets||[]).filter(b=>{
+    if(b.status!=='pending'||!b.date)return false;
+    return (now48-new Date(b.date+'T23:59:00'))>48*3600*1000;
+  });
+  const hpendEl=(document.getElementById('h-pend')||{style:{},textContent:''});
+  hpendEl.textContent=C.pending+(overdue48.length?` ⚠️${overdue48.length}`:'');
+  if(overdue48.length)hpendEl.style.color='var(--red)';
+  else hpendEl.style.color='var(--orange)';
+  // Hero
+  const hbr2=(document.getElementById('hero-br')||{style:{}});hbr2.textContent=C.br.toFixed(2)+'€';hbr2.style.color=C.br>=C.BR?'var(--accent)':'var(--red)';
+  (document.getElementById('hero-pnl')||{style:{}}).textContent=`P&L : ${C.pnl>=0?'+':''}${C.pnl.toFixed(2)}€ · Départ : ${C.BR}€`;
+  (document.getElementById('hero-pnl')||{style:{}}).style.color=C.pnl>=0?'var(--green)':'var(--red)';
+  // Exposure bar — séparée LT / Quotidien
+  const dailyPendingAmt = (S.bets||[]).filter(b=>b.status==='pending'&&b.label!=='longterm').reduce((s,b)=>s+b.mise,0);
+  const ltPendingAmt = (S.bets||[]).filter(b=>b.status==='pending'&&b.label==='longterm').reduce((s,b)=>s+b.mise,0);
+  const dailyExpPct = C.br>0 ? dailyPendingAmt/C.br*100 : 0;
+  const ltExpPct = C.br>0 ? ltPendingAmt/C.br*100 : 0;
+  const dailyLimit = C.br*0.25;
+
+  // Barre principale = exposition quotidienne uniquement
+  const expFill=(document.getElementById('exp-bar')||{style:{}});
+  expFill.style.width=Math.min(100,dailyExpPct)+'%';
+  expFill.style.background=dailyExpPct>25?'var(--red)':dailyExpPct>18?'var(--orange)':'var(--accent)';
+
+  (document.getElementById('exp-pct-label')||{style:{}}).textContent=
+    `QD: ${dailyExpPct.toFixed(0)}% / LT: ${ltExpPct.toFixed(0)}%`;
+  (document.getElementById('exp-pct-label')||{style:{}}).style.color=
+    dailyExpPct>25?'var(--red)':dailyExpPct>18?'var(--orange)':'var(--text)';
+  (document.getElementById('exp-amt-label')||{style:{}}).textContent=
+    `QD: ${dailyPendingAmt.toFixed(2)}€ · LT: ${ltPendingAmt.toFixed(2)}€`;
+  (document.getElementById('exp-limit-label')||{style:{}}).textContent=
+    `limite QD : ${dailyLimit.toFixed(2)}€ · budget QD restant : ${Math.max(0,dailyLimit-dailyPendingAmt).toFixed(2)}€`;
+  // Hero stats
+  (document.getElementById('hs-won')||{style:{}}).textContent=C.won;
+  (document.getElementById('hs-lost')||{style:{}}).textContent=C.lost;
+  (document.getElementById('hs-wr')||{style:{}}).textContent=C.resolved>0?C.wr.toFixed(0)+'%':'—';
+  (document.getElementById('hs-wr')||{style:{}}).style.color=C.wr>=55?'var(--green)':C.wr>=45?'var(--text)':'var(--red)';
+  // KPIs
+  (document.getElementById('kpi-roi')||{style:{}}).textContent=(C.roi>=0?'+':'')+C.roi.toFixed(1)+'%';
+  (document.getElementById('kpi-roi')||{style:{}}).style.color=C.roi>=0?'var(--green)':'var(--red)';
+  (document.getElementById('kpi-roi-sub')||{style:{}}).textContent=C.totalMise.toFixed(2)+'€ misés';
+  (document.getElementById('kpi-avg-cote')||{style:{}}).textContent=C.avgCote>0?C.avgCote.toFixed(2):'—';
+  (document.getElementById('kpi-avg-mise')||{style:{}}).textContent=C.avgMise>0?`mise moy. ${C.avgMise.toFixed(2)}€`:'—';
+  (document.getElementById('kpi-gains')||{style:{}}).textContent='+'+C.gains.toFixed(2)+'€';
+  (document.getElementById('kpi-lt-count')||{style:{}}).textContent=C.ltBets+' paris LT';
+  (document.getElementById('kpi-lt-retour')||{style:{}}).textContent=C.ltRetour.toFixed(2)+'€';
+  (document.getElementById('kpi-lt-engaged')||{style:{}}).textContent=C.ltEngaged.toFixed(2)+'€ engagés LT';
+  (document.getElementById('kpi-daily-retour')||{style:{}}).textContent='+'+C.dailyRetour.toFixed(2)+'€';
+  (document.getElementById('kpi-daily-retour')||{style:{}}).style={};
+  (document.getElementById('kpi-total-retour')||{style:{}}).textContent='Total pot. : +'+C.totalRetour.toFixed(2)+'€';
+  // Type perf table
+  const tpt=document.getElementById('type-perf-table');
+  if(tpt){
+    const labels={simple:'⚽ Simple',combi:'🔀 Combiné',buteur:'👟 Buteur',longterm:'🏆 Long terme',handicap:'📐 Handicap',score:'🎯 Score'};
+    const rows=Object.entries(C.typePerf).filter(([,v])=>v.count>0).map(([t,v])=>{
+      const roiColor=v.roi>0?'var(--green)':v.roi<0?'var(--red)':'var(--muted)';
+      const wr=v.wr!==null?v.wr.toFixed(0)+'%':'—';
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(30,45,69,.4);">
+        <span style="color:var(--muted)">${labels[t]||t}</span>
+        <span style="display:flex;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;">
+          <span style="color:var(--muted)">${v.count}p</span>
+          <span style="color:var(--muted)">${wr} WR</span>
+          <span style="color:${roiColor}">${v.roi>=0?'+':''}${v.roi.toFixed(0)}% ROI</span>
+        </span>
+      </div>`;
+    }).join('');
+    tpt.innerHTML=rows||'<div style="color:var(--muted);font-size:11px;padding:8px 0">Aucun paris résolu</div>';
+  }
+  (document.getElementById('kpi-drawdown')||{style:{}}).textContent=C.drawdown.toFixed(2)+'€';
+  (document.getElementById('kpi-losing-streak')||{style:{}}).textContent=`série: ${C.losingStreak} défaite${C.losingStreak>1?'s':''}`;
+  // Stats panel
+  (document.getElementById('s-mise')||{style:{}}).textContent=C.totalMise.toFixed(2)+'€';
+  (document.getElementById('s-gains')||{style:{}}).textContent='+'+C.gains.toFixed(2)+'€';
+  (document.getElementById('s-daily-c')||{style:{}}).textContent=C.dailyCount;
+  (document.getElementById('s-lt-c')||{style:{}}).textContent=C.ltBets;
+  (document.getElementById('s-best')||{style:{}}).textContent=C.bestBet?`${C.bestBet.match.substring(0,25)} +${(C.bestBet.mise*(C.bestBet.cote-1)).toFixed(2)}€`:'—';
+  // LT KPIs
+  (document.getElementById('lt-kpi-count')||{style:{}}).textContent=C.ltPending;
+  (document.getElementById('lt-kpi-engaged')||{style:{}}).textContent=C.ltEngaged.toFixed(2)+'€ engagés';
+  (document.getElementById('lt-kpi-retour')||{style:{}}).textContent=C.ltRetour.toFixed(2)+'€';
+  (document.getElementById('lt-kpi-pct')||{style:{}}).textContent=C.br>0?(C.ltEngaged/C.br*100).toFixed(1)+'% bankroll':'—';
+  (document.getElementById('lt-kpi-won')||{style:{}}).textContent=C.ltWon;
+  (document.getElementById('lt-kpi-won-amt')||{style:{}}).textContent='+'+C.ltWonAmt.toFixed(2)+'€';
+  (document.getElementById('lt-kpi-avgcote')||{style:{}}).textContent=C.ltAvgCote>0?C.ltAvgCote.toFixed(2):'—';
+  // Exposure warning on recos page — uniquement quotidiens
+  const ew=(document.getElementById('exposure-warning-recos')||{style:{}});
+  if(ew){
+    if(dailyExpPct>20){
+      ew.style.display='block';
+      ew.textContent=`⚠️ Exposition quotidienne : ${dailyExpPct.toFixed(0)}% (${dailyPendingAmt.toFixed(2)}€) — limite 25% = ${dailyLimit.toFixed(2)}€. Budget restant : ${Math.max(0,dailyLimit-dailyPendingAmt).toFixed(2)}€.`;
+    } else {
+      ew.style.display='none';
+    }
+  }
+  // Calibration table
+  const calTbl=document.getElementById('calibration-table');
+  if(calTbl&&C.calibration){
+    const rows=Object.entries(C.calibration).map(([label,b])=>{
+      if(b.n===0)return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(30,45,69,.4);opacity:.4"><span style="color:var(--muted)">${label} estimé</span><span style="color:var(--muted)">— (0 paris)</span></div>`;
+      if(b.n<3)return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(30,45,69,.4);opacity:.6"><span style="color:var(--muted)">${label} estimé</span><span style="color:var(--muted)">${b.actual.toFixed(0)}% réel (${b.n} paris — besoin ≥3)</span></div>`;
+      const diff=b.actual-b.target;
+      const col=Math.abs(diff)<5?'var(--green)':Math.abs(diff)<10?'var(--orange)':'var(--red)';
+      const arrow=diff>0?'↑':'↓';
+      return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(30,45,69,.4);">
+        <span style="color:var(--muted)">${label} estimé</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;">
+          <span style="color:var(--text)">${b.actual.toFixed(0)}% réel</span>
+          <span style="color:${col};margin-left:6px">${diff>=0?'+':''}${diff.toFixed(0)}% ${arrow}</span>
+          <span style="color:var(--muted);margin-left:4px">(${b.n}p)</span>
+        </span>
+      </div>`;
+    }).join('');
+    calTbl.innerHTML=rows||'<div style="color:var(--muted)">Aucun paris résolu</div>';
+    const calScore=document.getElementById('calibration-score');
+    if(calScore){
+      if(C.calMAE!==null){
+        const calCol=C.calMAE<5?'var(--green)':C.calMAE<10?'var(--orange)':'var(--red)';
+        calScore.innerHTML=`<div style="background:rgba(0,0,0,.2);border-radius:6px;padding:7px;text-align:center;">Erreur moyenne calibration : <strong style="color:${calCol};font-family:'JetBrains Mono',monospace">${C.calMAE.toFixed(1)} pts</strong> <span style="color:var(--muted);font-size:10px">(0-5=✅ bon · 5-10=⚠️ biais · >10=❌ recalibrer)</span></div>`;
+      } else {
+        calScore.innerHTML=`<div style="color:var(--muted);font-size:10px;text-align:center">Disponible après ≥3 paris par tranche de probabilité</div>`;
+      }
+    }
+  }
+  // CLV table
+  const clvTbl=document.getElementById('clv-table');
+  if(clvTbl){
+    const betsWithClv=S.bets.filter(b=>b.cote_fermeture&&b.cote_fermeture>1&&['won','lost'].includes(b.status));
+    if(!betsWithClv.length){
+      clvTbl.innerHTML='<div style="color:var(--muted);font-size:10px">Aucune donnée CLV — renseigne les cotes de fermeture via ✏️ sur chaque pari résolu.</div>';
+    } else {
+      const clvValues=betsWithClv.map(b=>b.cote-b.cote_fermeture);
+      const avgClv=clvValues.reduce((s,v)=>s+v,0)/clvValues.length;
+      const posClv=clvValues.filter(v=>v>0).length;
+      const clvCol=avgClv>0?'var(--green)':avgClv>-0.05?'var(--orange)':'var(--red)';
+      clvTbl.innerHTML=`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(30,45,69,.4);">
+        <span style="color:var(--muted)">CLV moyen</span>
+        <span style="font-family:'JetBrains Mono',monospace;color:${clvCol}">${avgClv>=0?'+':''}${avgClv.toFixed(3)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(30,45,69,.4);">
+        <span style="color:var(--muted)">% CLV positifs</span>
+        <span style="font-family:'JetBrains Mono',monospace;color:var(--text)">${(posClv/betsWithClv.length*100).toFixed(0)}%</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0">
+        <span style="color:var(--muted)">Paris mesurés</span>
+        <span style="font-family:'JetBrains Mono',monospace;color:var(--muted)">${betsWithClv.length}</span>
+      </div>
+      <div style="margin-top:7px;font-size:10px;color:var(--muted)">CLV>0 = tu bats le marché à l'entrée = edge réel confirmé</div>`;
+    }
+  }
+  // Tables
+  renderRecentBets();renderAllBets(currentFilter);renderLTBets();renderMobileBets(currentFilter);
+  updateCharts();
+}
+
+// ==================== CHARTS ====================
+function initCharts(){
+  const c1=document.getElementById('bankrollChart');
+  if(!c1){chart2={data:{labels:[],datasets:[{data:[]}]},update:()=>{}};return;}
+  const ctx1=c1.getContext('2d');
+  const g=ctx1.createLinearGradient(0,0,0,200);g.addColorStop(0,'rgba(0,212,255,.25)');g.addColorStop(1,'rgba(0,212,255,0)');
+  chart1=new Chart(ctx1,{type:'line',data:{labels:['Départ'],datasets:[{data:[S.BR||175],borderColor:'#00d4ff',backgroundColor:g,borderWidth:2,fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#00d4ff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#6b7a99',font:{size:9}}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#6b7a99',font:{size:9},callback:v=>v+'€'}}}}});
+  const c2=document.getElementById('typeChart');
+  if(c2){
+    const ctx2=c2.getContext('2d');
+    chart2=new Chart(ctx2,{type:'doughnut',data:{labels:[],datasets:[{data:[],backgroundColor:['#00d4ff','#a78bfa','#fbbf24','#34d399','#f87171'],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  } else {
+    chart2={data:{labels:[],datasets:[{data:[]}]},update:()=>{}};
+  }
+}
+
+function updateCharts(){
+  if(!chart1||!chart2)return;
+  const BR=S.BR||175;
+  const sorted=[...S.bets].filter(b=>['won','lost'].includes(b.status)).sort((a,b)=>(a.date||'')>(b.date||'')?1:-1);
+  let br=BR;const labels=['Départ'],vals=[BR];
+  sorted.forEach(b=>{b.status==='won'?br+=b.mise*(b.cote-1):br-=b.mise;labels.push(b.date||'?');vals.push(parseFloat(br.toFixed(2)));});
+  if(!chart1||!chart1.data)return;
+  chart1.data.labels=labels;chart1.data.datasets[0].data=vals;
+  const last=vals[vals.length-1];chart1.data.datasets[0].borderColor=last>=BR?'#00d4ff':'#ef4444';chart1.update();
+  const types={simple:0,combi:0,buteur:0,longterm:0,other:0};
+  S.bets.forEach(b=>{if(b.type==='simple')types.simple++;else if(b.type==='combi')types.combi++;else if(b.type==='buteur')types.buteur++;else if(b.type==='longterm'||b.label==='longterm')types.longterm++;else types.other++;});
+  if(chart2&&chart2.data)chart2.data.datasets[0].data=[types.simple,types.combi,types.buteur,types.longterm,types.other];chart2.update();
+  const cols=['#00d4ff','#a855f7','#22c55e','#f5c842','#f97316'],names=['Simple','Combiné','Buteur','Long terme','Autre'],vals2=[types.simple,types.combi,types.buteur,types.longterm,types.other];
+  document.getElementById('type-legend').innerHTML=names.map((n,i)=>`<span style="display:flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:${cols[i]};display:inline-block"></span>${n}<span style="color:var(--muted)">${vals2[i]}</span></span>`).join('');
+}
+
+// ==================== RENDER HELPERS ====================
+const TAG_S={value:{bg:'rgba(34,197,94,.15)',c:'#22c55e',i:'💹'},forme:{bg:'rgba(0,212,255,.15)',c:'#00d4ff',i:'🔥'},stats:{bg:'rgba(168,85,247,.15)',c:'#a855f7',i:'📊'},tirage:{bg:'rgba(245,200,66,.12)',c:'#f5c842',i:'🗂️'},buteur:{bg:'rgba(249,115,22,.15)',c:'#f97316',i:'👟'},historique:{bg:'rgba(59,130,246,.15)',c:'#60a5fa',i:'📜'},défense:{bg:'rgba(239,68,68,.12)',c:'#ef4444',i:'🛡️'},blessure:{bg:'rgba(239,68,68,.2)',c:'#fca5a5',i:'🤕'},cote_élevée:{bg:'rgba(245,200,66,.18)',c:'#fbbf24',i:'⚡'},domicile:{bg:'rgba(34,197,94,.12)',c:'#4ade80',i:'🏟️'}};
+function tagsHtml(tags){if(!tags||!tags.length)return '';return tags.map(t=>{const s=TAG_S[t]||{bg:'rgba(107,122,153,.15)',c:'#6b7a99',i:'🏷️'};return `<span class="tag" style="background:${s.bg};color:${s.c}">${s.i} ${t}</span>`;}).join(' ');}
+function rationaleBlock(note,tags){if(!note)return '';const th=tagsHtml(tags);return `<div class="reco-rationale">${th?`<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px;">${th}</div>`:''}${note}</div>`;}
+function badgeType(t){const m={simple:'b-simple ⚽ Simple',combi:'b-combi 🔀 Combiné',buteur:'b-buteur 👟 Buteur',longterm:'b-longterm 🏆 Long terme',handicap:'b-handicap 📐 Handicap',score:'b-score 🎯 Score'};const v=m[t]||('b-simple '+t);const[cls,...rest]=v.split(' ');return `<span class="badge ${cls}">${rest.join(' ')}</span>`;}
+function badgeStatus(s){const m={pending:'b-pending ⏳ En cours',won:'b-won ✅ Gagné',lost:'b-lost ❌ Perdu',void:'b-void 🚫 Annulé'};const v=m[s]||('b-pending '+s);const[cls,...rest]=v.split(' ');return `<span class="badge ${cls}">${rest.join(' ')}</span>`;}
+function bkBadge(bk){const m={winamax:'bk-winamax W',unibet:'bk-unibet U',betclic:'bk-betclic B'};const v=m[bk]||('bk-winamax ?');const[cls,...rest]=v.split(' ');return `<span class="bk ${cls}">${rest.join(' ')}</span>`;}
+function labelBadge(l){return l==='longterm'?'<span class="b-lt-label">🏆 LT</span>':'<span class="b-daily-label">💧 QD</span>';}
+function pnlHtml(b){if(b.status==='won'){const g=b.mise*(b.cote-1);return `<span class="pos mono">+${g.toFixed(2)}€</span>`;}if(b.status==='lost')return `<span class="neg mono">-${b.mise.toFixed(2)}€</span>`;if(b.status==='void')return `<span class="neu mono">0€</span>`;return `<span class="neu mono">${(b.mise*b.cote).toFixed(2)}€</span>`;}
+function pctBR(b){const br=S.BR||175;return b.mise_pct?`${b.mise_pct}%`:`${(b.mise/br*100).toFixed(1)}%`;}
+function betRow(b,cols=13){return `<tr>
+  <td style="font-size:11px;color:var(--muted)">${b.date||'—'}<br><span style="font-size:9px">${b.phase||''}</span></td>
+  <td style="font-size:12px;font-weight:600">${b.match}</td>
+  <td><div style="font-size:12px;font-weight:500;margin-bottom:3px">${b.pari}</div>${rationaleBlock(b.note,b.rtags)}</td>
+  <td>${badgeType(b.type)}</td>
+  <td>${labelBadge(b.label)}</td>
+  <td>${bkBadge(b.bk)}</td>
+  <td><span class="mono" style="color:var(--gold);font-weight:700">${b.cote.toFixed(2)}</span></td>
+  <td><span class="mono">${b.mise.toFixed(2)}€</span></td>
+  <td style="font-size:10px;color:var(--muted)">${pctBR(b)}</td>
+  <td><span class="mono" style="color:var(--accent)">${(b.mise*b.cote).toFixed(2)}€</span></td>
+  <td>${badgeStatus(b.status)}</td>
+  <td>${pnlHtml(b)}</td>
+  <td style="white-space:nowrap"><button class="act-btn" onclick="openEditModal(${b.id})">✏️</button>${b.status==='pending'?`<button class="act-btn" style="color:var(--green)" onclick="quickSet(${b.id},'won')">✅</button><button class="act-btn" style="color:var(--red)" onclick="quickSet(${b.id},'lost')">❌</button>`:''}</td>
+</tr>`;}
+
+let currentFilter='all';
+function renderRecentBets(){const tb=document.getElementById('recent-tbody');const bets=[...S.bets].reverse().slice(0,5);if(!bets.length){tb.innerHTML='<tr><td colspan="10"><div class="empty"><div class="empty-icon">🎲</div>Aucun pari</div></td></tr>';return;}tb.innerHTML=bets.map(b=>`<tr><td style="font-size:12px;font-weight:600">${b.match}</td><td><div style="font-size:12px">${b.pari}</div></td><td>${badgeType(b.type)}</td><td>${bkBadge(b.bk)}</td><td><span class="mono" style="color:var(--gold)">${b.cote.toFixed(2)}</span></td><td><span class="mono">${b.mise.toFixed(2)}€</span></td><td style="font-size:10px;color:var(--muted)">${pctBR(b)}</td><td>${badgeStatus(b.status)}</td><td>${pnlHtml(b)}</td><td><button class="act-btn" onclick="openEditModal(${b.id})">✏️</button>${b.status==='pending'?`<button class="act-btn" style="color:var(--green)" onclick="quickSet(${b.id},'won')">✅</button><button class="act-btn" style="color:var(--red)" onclick="quickSet(${b.id},'lost')">❌</button>`:''}</td></tr>`).join('');}
+function renderAllBets(f='all'){currentFilter=f;const tb=document.getElementById('all-bets-tbody');let bets=[...S.bets].reverse();if(['pending','won','lost'].includes(f))bets=bets.filter(b=>b.status===f);else if(f==='daily')bets=bets.filter(b=>b.label==='daily');else if(f==='longterm')bets=bets.filter(b=>b.label==='longterm');else if(['combi','buteur'].includes(f))bets=bets.filter(b=>b.type===f);if(!bets.length){tb.innerHTML='<tr><td colspan="13"><div class="empty"><div class="empty-icon">📋</div>Aucun pari</div></td></tr>';return;}tb.innerHTML=bets.map(b=>betRow(b)).join('');}
+function renderMobileBets(f='all'){
+  const container=document.getElementById('mobile-bets-cards');
+  if(!container)return;
+  let bets=[...S.bets].reverse();
+  if(['pending','won','lost'].includes(f))bets=bets.filter(b=>b.status===f);
+  else if(f==='daily')bets=bets.filter(b=>b.label==='daily');
+  else if(f==='longterm')bets=bets.filter(b=>b.label==='longterm');
+  else if(['combi','buteur'].includes(f))bets=bets.filter(b=>b.type===f);
+  if(!bets.length){
+    container.innerHTML='<div class="empty"><div class="empty-icon">📋</div>Aucun pari</div>';
+    return;
+  }
+  container.innerHTML=bets.map(b=>{
+    const pnl=b.status==='won'?`<span class="pos">+${(b.mise*(b.cote-1)).toFixed(2)}€</span>`:
+      b.status==='lost'?`<span class="neg">-${b.mise.toFixed(2)}€</span>`:
+      `<span class="neu">${(b.mise*b.cote).toFixed(2)}€ pot.</span>`;
+    const actions=b.status==='pending'?`
+      <button class="btn btn-green" onclick="quickSet(${b.id},'won')">✅ Gagné</button>
+      <button class="btn btn-red" onclick="quickSet(${b.id},'lost')">❌ Perdu</button>
+      <button class="btn btn-ghost" onclick="openEditModal(${b.id})">✏️ Modifier</button>
+    `:`<button class="btn btn-ghost" onclick="openEditModal(${b.id})">✏️ Modifier</button>`;
+    return `<div class="mobile-bet-card">
+      <div class="mobile-bet-card-header">
+        <div class="mobile-bet-card-match">${b.match}</div>
+        ${badgeStatus(b.status)}
+      </div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:8px;">${b.pari}</div>
+      <div class="mobile-bet-card-badges">
+        ${badgeType(b.type)}${labelBadge(b.label)}${bkBadge(b.bk)}
+      </div>
+      <div class="mobile-bet-card-row">
+        <span class="mobile-bet-card-label">Cote</span>
+        <span class="mobile-bet-card-value" style="color:var(--gold)">${b.cote.toFixed(2)}</span>
+      </div>
+      <div class="mobile-bet-card-row">
+        <span class="mobile-bet-card-label">Mise</span>
+        <span class="mobile-bet-card-value">${b.mise.toFixed(2)}€</span>
+      </div>
+      <div class="mobile-bet-card-row">
+        <span class="mobile-bet-card-label">P&L</span>
+        <span class="mobile-bet-card-value">${pnl}</span>
+      </div>
+      <div class="mobile-bet-card-actions">${actions}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterBets(f,el){
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderAllBets(f);
+  renderMobileBets(f);
+}
+function renderLTBets(){const tb=document.getElementById('lt-tbody');const bets=S.bets.filter(b=>b.label==='longterm').reverse();if(!bets.length){tb.innerHTML='<tr><td colspan="11"><div class="empty"><div class="empty-icon">🏆</div>Aucun pari LT</div></td></tr>';return;}
+  tb.innerHTML=bets.map(b=>`<tr><td style="font-size:11px;color:var(--muted)">${b.date||'—'}</td><td style="font-weight:600;font-size:12px">${b.pari}<br><span style="font-size:10px;color:var(--muted)">${b.match}</span></td><td>${rationaleBlock(b.note,b.rtags)}</td><td>${bkBadge(b.bk)}</td><td><span class="mono" style="color:var(--gold);font-weight:700">${b.cote.toFixed(2)}</span></td><td><span class="mono">${b.mise.toFixed(2)}€</span></td><td style="font-size:10px;color:var(--muted)">${pctBR(b)}</td><td><span class="mono" style="color:var(--accent)">${(b.mise*b.cote).toFixed(2)}€</span></td><td>${badgeStatus(b.status)}</td><td>${pnlHtml(b)}</td><td style="white-space:nowrap"><button class="act-btn" onclick="openEditModal(${b.id})">✏️</button>${b.status==='pending'?`<button class="act-btn" style="color:var(--green)" onclick="quickSet(${b.id},'won')">✅</button><button class="act-btn" style="color:var(--red)" onclick="quickSet(${b.id},'lost')">❌</button>`:''}</td></tr>`).join('');}
+
+// ==================== CALENDAR ====================
+let calOffset=0;
+function calToday(){calOffset=0;renderCalendar();}
+function calNav(d){calOffset+=d;renderCalendar();}
+function renderCalendar(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const now=new Date();
+
+  // ALERTE paris non validés depuis +48h
+  const overdue=S.bets.filter(b=>{
+    if(b.status!=='pending'||!b.date)return false;
+    const matchDate=new Date(b.date+'T23:59:00');
+    return (now-matchDate)>48*3600000;
+  });
+  const alertBanner=document.getElementById('cal-overdue-alert');
+  if(alertBanner){
+    if(overdue.length){
+      alertBanner.style.display='flex';
+      alertBanner.innerHTML=`⚠️ <strong>${overdue.length} pari${overdue.length>1?'s':''} non validé${overdue.length>1?'s':''} depuis plus de 48h</strong> — les résultats sont peut-être disponibles :<br>${overdue.map(b=>`• ${b.date} : ${b.pari} (${b.match})`).join('<br>')}`;
+    } else {
+      alertBanner.style.display='none';
+    }
+  }
+  const anchor=new Date(today);anchor.setDate(anchor.getDate()+calOffset);
+  document.getElementById('cal-date-label').textContent=anchor.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^\w/,c=>c.toUpperCase());
+  const pending=S.bets.filter(b=>b.status==='pending').sort((a,b)=>(a.date||'')>(b.date||'')?1:-1);
+  document.getElementById('cal-pending-count').textContent=`${pending.length} en attente`;
+  const ptb=document.getElementById('cal-pending-tbody');
+  if(!pending.length){ptb.innerHTML='<tr><td colspan="10"><div class="empty"><div class="empty-icon">✅</div>Tout est à jour</div></td></tr>';}
+  else{ptb.innerHTML=pending.map(b=>{const bdate=b.date?new Date(b.date+'T00:00:00'):null;const isPast=bdate&&bdate<today;const isToday=bdate&&bdate.toDateString()===today.toDateString();
+    return `<tr style="${isPast?'background:rgba(239,68,68,.04)':''}"><td style="font-size:11px;${isPast?'color:var(--red);font-weight:700':''}">${b.date||'—'}${isPast?' ⚠️':isToday?' 📌':''}</td><td style="font-size:12px;font-weight:600">${b.match}</td><td style="font-size:12px">${b.pari}</td><td>${badgeType(b.type)}</td><td>${bkBadge(b.bk)}</td><td><span class="mono" style="color:var(--gold)">${b.cote.toFixed(2)}</span></td><td><span class="mono">${b.mise.toFixed(2)}€</span></td><td style="font-size:10px;color:var(--muted)">${pctBR(b)}</td><td><span class="mono" style="color:var(--accent)">${(b.mise*b.cote).toFixed(2)}€</span></td>
+    <td style="white-space:nowrap"><button class="act-btn" style="color:var(--green)" onclick="quickSet(${b.id},'won');renderCalendar()">✅ Gagné</button><button class="act-btn" style="color:var(--red)" onclick="quickSet(${b.id},'lost');renderCalendar()">❌ Perdu</button></td></tr>`;}).join('');}
+  const toValidate=S.bets.filter(b=>{if(b.status!=='pending'||!b.date)return false;return new Date(b.date+'T00:00:00')<=today;});
+  const vz=document.getElementById('cal-validate-zone');
+  if(!toValidate.length){vz.innerHTML=`<div style="background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:12px;font-size:12px;color:var(--green);display:flex;align-items:center;gap:8px;">✅ <span>Aucun pari à valider — tout est à jour !</span></div>`;}
+  else{vz.innerHTML=`<div style="font-size:13px;font-weight:700;color:var(--orange);margin-bottom:10px;">⚠️ ${toValidate.length} pari${toValidate.length>1?'s':''} à valider</div>`+toValidate.map(b=>`<div class="validate-card" id="vc-${b.id}"><div><div style="font-weight:700;font-size:13px;margin-bottom:2px">${b.match}</div><div style="font-size:12px;margin-bottom:4px">${b.pari}</div><div style="display:flex;gap:5px;flex-wrap:wrap">${badgeType(b.type)}${bkBadge(b.bk)}<span class="mono" style="color:var(--gold)">${b.cote.toFixed(2)}</span><span class="mono">${b.mise.toFixed(2)}€</span></div></div><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end"><div class="mono" style="color:var(--accent);font-size:15px">+${(b.mise*(b.cote-1)).toFixed(2)}€</div><div style="display:flex;gap:5px"><button class="btn btn-green btn-sm" onclick="validateBet(${b.id},'won')">✅ Gagné</button><button class="btn btn-red btn-sm" onclick="validateBet(${b.id},'lost')">❌ Perdu</button><button class="btn btn-ghost btn-sm" onclick="validateBet(${b.id},'void')">🚫 Nul</button></div></div></div>`).join('');}
+  const DAY=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  const days=[];for(let i=-3;i<=3;i++){const d=new Date(anchor);d.setDate(d.getDate()+i);days.push(d);}
+  document.getElementById('cal-week').innerHTML=days.map(d=>{const ds=d.toISOString().split('T')[0];const db=S.bets.filter(b=>b.date===ds);const isT=d.toDateString()===today.toDateString();const isA=d.toDateString()===anchor.toDateString();
+    return `<div class="cal-day ${isT?'today':''} ${db.length?'has-bets':''}" style="${isA&&!isT?'border-color:rgba(168,85,247,.5)':''}"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><div><div style="font-size:9px;text-transform:uppercase;color:${isT?'var(--accent)':'var(--muted)'}">${DAY[d.getDay()]}</div><div class="cal-day-num" style="color:${isT?'var(--accent)':isA?'var(--purple)':''}">${d.getDate()}</div></div>${db.length?`<div style="background:rgba(245,200,66,.2);color:var(--gold);font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;height:fit-content">${db.length}</div>`:''}</div>${db.slice(0,3).map(b=>`<div class="cal-bet-item"><span class="cal-bet-dot" style="background:${b.status==='won'?'#22c55e':b.status==='lost'?'#ef4444':b.status==='pending'?'#f97316':'#6b7a99'}"></span>${b.pari.substring(0,20)}${b.pari.length>20?'…':''}</div>`).join('')}${db.length>3?`<div style="font-size:9px;color:var(--muted);margin-top:2px">+${db.length-3} autres</div>`:''}</div>`;}).join('');}
+function validateBet(id,status){quickSet(id,status);renderCalendar();const card=document.getElementById(`vc-${id}`);if(card){card.classList.add(status==='won'?'won':'lost');card.querySelector('div:last-child').innerHTML=`<span style="color:${status==='won'?'var(--green)':'var(--red)'};font-weight:700">${status==='won'?'✅':status==='lost'?'❌':'🚫'} Enregistré</span>`;}}
+
+// ==================== LIVE ODDS API ====================
+const ODDS_API_KEY = '3b2e2ad0189c267c8f3c980caf71899ed4747eaf113f85bb1f720a04fb545608';
+const ODDS_BASE = 'https://api.odds-api.io/v3';
+const BK_NAMES = ['Winamax FR', 'Betclic FR']; // exact names in odds-api.io
+
+let liveOddsData = null;
+let ltOddsData   = null;
+
+// Step 1: select bookmakers on account (PUT)
+async function selectBookmakers() {
+  try {
+    await fetch(`${ODDS_BASE}/bookmakers/selected/select`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: ODDS_API_KEY, bookmakers: BK_NAMES.join(',') })
+    });
+  } catch(e) {
+    console.error('selectBookmakers exception:', e);
+    // non-blocking — ignore errors, selection may already be set
+  }
+}
+
+// Step 2: fetch events for a league slug
+async function fetchEvents(leagueSlug) {
+  const url = `${ODDS_BASE}/events?apiKey=${ODDS_API_KEY}&league=${leagueSlug}&status=pending&limit=50`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Events API ${resp.status}: ${await resp.text()}`);
+  const data = await resp.json();
+  return Array.isArray(data) ? data : (data.events || data.data || []);
+}
+
+// Format ALL markets for one event — readable for Claude
+function formatEventOdds(ev, oddsData) {
+  if (!oddsData) return null;
+  const date = new Date(ev.date || oddsData.date);
+  const timeStr = date.toLocaleString('fr-FR', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  const home = ev.home || oddsData.home || '?';
+  const away = ev.away || oddsData.away || '?';
+  const lines = [`⚽ ${home} vs ${away} — ${timeStr}`];
+
+  if (!oddsData.bookmakers) return lines.join('\n');
+
+  BK_NAMES.forEach(bk => {
+    const mkts = oddsData.bookmakers[bk];
+    if (!mkts?.length) return;
+    lines.push(`  [${bk.replace(' FR','')}]`);
+    mkts.forEach(mkt => {
+      if (!mkt.odds?.length) return;
+      const name = mkt.name || mkt.market || '?';
+      // Skip Correct Score — too verbose, not useful for analysis
+      if (name.toLowerCase().includes('correct score')) return;
+      const o = mkt.odds[0];
+      const parts = [];
+      // 1X2 / ML
+      if (o.home  !== undefined) parts.push(`${home.split(' ')[0]} ${parseFloat(o.home).toFixed(2)}`);
+      if (o.draw  !== undefined) parts.push(`Nul ${parseFloat(o.draw).toFixed(2)}`);
+      if (o.away  !== undefined) parts.push(`${away.split(' ')[0]} ${parseFloat(o.away).toFixed(2)}`);
+      // Over/Under
+      if (o.over  !== undefined) parts.push(`O${o.hdp||2.5} ${parseFloat(o.over).toFixed(2)}`);
+      if (o.under !== undefined) parts.push(`U${o.hdp||2.5} ${parseFloat(o.under).toFixed(2)}`);
+      // BTTS
+      if (o.yes   !== undefined) parts.push(`Oui ${parseFloat(o.yes).toFixed(2)}`);
+      if (o.no    !== undefined) parts.push(`Non ${parseFloat(o.no).toFixed(2)}`);
+      // Handicap
+      if (o.home_hdp !== undefined) parts.push(`Hcp ${o.hdp} Dom ${parseFloat(o.home_hdp).toFixed(2)}`);
+      if (o.away_hdp !== undefined) parts.push(`Hcp ${o.hdp} Ext ${parseFloat(o.away_hdp).toFixed(2)}`);
+      // Team totals
+      if (o.home_over !== undefined) parts.push(`${home.split(' ')[0]} O${o.hdp} ${parseFloat(o.home_over).toFixed(2)}`);
+      if (o.away_over !== undefined) parts.push(`${away.split(' ')[0]} O${o.hdp} ${parseFloat(o.away_over).toFixed(2)}`);
+      // Goalscorer — show top 6 players only
+      if (name.toLowerCase().includes('goalscorer') && mkt.odds.length > 1) {
+        const players = mkt.odds.slice(0, 6).map(p => {
+          const pname = p.label || p.name || p.participant || '';
+          const price = p.price || p.odds || p.home || '';
+          return pname && price ? `${pname} ${parseFloat(price).toFixed(2)}` : '';
+        }).filter(Boolean);
+        if (players.length) lines.push(`    ${name}: ${players.join(' | ')}`);
+        return;
+      }
+      if (parts.length) lines.push(`    ${name}: ${parts.join(' | ')}`);
+    });
+  });
+  return lines.length > 1 ? lines.join('\n') : null;
+}
+
+// Format outright/antepost (vainqueur tournoi, buteur, etc.)
+function formatOutright(ev, oddsData) {
+  if (!oddsData) return null;
+  const name = ev.name || oddsData.name || oddsData.home || 'Marché';
+  const lines = [`🏆 ${name}`];
+  if (!oddsData.bookmakers) return null;
+  BK_NAMES.forEach(bk => {
+    const mkts = oddsData.bookmakers[bk];
+    if (!mkts?.length) return;
+    mkts.forEach(mkt => {
+      if (!mkt.odds?.length) return;
+      const mktName = mkt.name || mkt.market || 'Marché';
+      lines.push(`  [${bk.replace(' FR','')}] ${mktName}`);
+      mkt.odds.slice(0, 20).forEach(o => {
+        const participant = o.label || o.name || o.participant || o.team || o.home || '';
+        const price = o.price || o.odds || '';
+        if (participant && price) lines.push(`    ${participant}: ${parseFloat(price).toFixed(2)}`);
+      });
+    });
+  });
+  return lines.length > 1 ? lines.join('\n') : null;
+}
+
+// Fetch odds with multiple market pages for full coverage
+async function fetchEventOdds(eventId) {
+  const bks = encodeURIComponent(BK_NAMES.join(','));
+  // Fetch all available markets in one call
+  const url = `${ODDS_BASE}/odds?apiKey=${ODDS_API_KEY}&eventId=${eventId}&bookmakers=${bks}`;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch(e) { return null; }
+}
+
+// WC 2026 — slug exact trouvé via debug API
+const WC_SLUG = 'international-fifa-world-cup';
+
+async function findWCEvents() {
+  // sport=football est OBLIGATOIRE même avec league — confirmed via API docs
+  const url = `${ODDS_BASE}/events?apiKey=${ODDS_API_KEY}&sport=football&league=${WC_SLUG}&status=pending&limit=120`;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) {
+      console.error('findWCEvents error:', resp.status, await resp.text());
+      return [];
+    }
+    const data = await resp.json();
+    return Array.isArray(data) ? data : (data.events || data.data || []);
+  } catch(e) {
+    console.error('findWCEvents exception:', e);
+    return [];
+  }
+}
+
+async function loadLiveOdds() {
+  const statusEl = document.getElementById('live-odds-status');
+  const displayEl = document.getElementById('live-odds-display');
+  const contentEl = document.getElementById('live-odds-content');
+  const clearBtn  = document.getElementById('clear-odds-btn');
+  if(!statusEl) return; // page not ready
+  statusEl.textContent = '⏳ Connexion à l\'API…';
+  statusEl.style.color = 'var(--orange)';
+  liveOddsData = null;
+  try {
+    await selectBookmakers();
+    statusEl.textContent = '⏳ Récupération des matchs CdM…';
+    const events = await findWCEvents();
+    if (!events.length) {
+      statusEl.textContent = '⚠️ Aucun match CdM à venir trouvé.';
+      statusEl.style.color = 'var(--orange)'; return;
+    }
+    statusEl.textContent = `⏳ ${events.length} match(s) — chargement des cotes…`;
+    const results = [];
+    for (const ev of events.slice(0, 12)) {
+      const od = await fetchEventOdds(ev.id);
+      const formatted = formatEventOdds(ev, od || ev);
+      if (formatted) results.push(formatted);
+    }
+    if (!results.length) {
+      statusEl.textContent = '⚠️ Matchs trouvés mais cotes Winamax/Betclic non disponibles sur ce plan.';
+      statusEl.style.color = 'var(--orange)'; return;
+    }
+    liveOddsData = results;
+    if(contentEl) contentEl.textContent = results.join('\n\n');
+    if(displayEl) displayEl.style.display = 'block';
+    if(clearBtn) clearBtn.style.display = 'block';
+    statusEl.textContent = `✅ ${results.length} match(s) chargé(s) — cotes incluses dans le prochain prompt`;
+    statusEl.style.color = 'var(--green)';
+  } catch(err) {
+    if(statusEl){
+      statusEl.textContent = `❌ Erreur : ${err.message || 'connexion impossible'}`;
+      statusEl.style.color = 'var(--red)';
+    }
+  }
+}
+
+async function loadLTOdds() {
+  const statusEl  = document.getElementById('lt-odds-status');
+  const displayEl = document.getElementById('lt-odds-display');
+  const contentEl = document.getElementById('lt-odds-content');
+
+  statusEl.textContent = '⏳ Chargement des marchés CdM 2026 (international-fifa-world-cup)…';
+  statusEl.style.color = 'var(--orange)';
+  ltOddsData = null;
+
+  try {
+    await selectBookmakers();
+
+    // Uses findWCEvents() which includes sport=football (required param)
+    const events = await findWCEvents();
+
+    if (!events.length) {
+      statusEl.textContent = '⚠️ Aucun événement trouvé dans international-fifa-world-cup';
+      statusEl.style.color = 'var(--orange)'; return;
+    }
+
+    statusEl.textContent = `⏳ ${events.length} événements CdM — récupération des cotes…`;
+
+    const results = [];
+    let marketsFound = new Set();
+    for (const ev of events.slice(0, 15)) {
+      try {
+        const od = await fetchEventOdds(ev.id);
+        if (!od) continue;
+
+        // Collect all market names available
+        BK_NAMES.forEach(bk => {
+          (od.bookmakers?.[bk] || []).forEach(m => marketsFound.add(m.name));
+        });
+
+        // Try antepost format first, then regular match format
+        const outright = formatOutright(ev, od);
+        const match = formatEventOdds(ev, od);
+        if (outright) results.push(outright);
+        else if (match) results.push(match);
+      } catch(e) { continue; }
+    }
+
+    const mktList = [...marketsFound].join(', ') || 'aucun';
+    statusEl.textContent = `ℹ️ Marchés disponibles sur ce plan : ${mktList}`;
+
+    if (!results.length) {
+      statusEl.textContent = `⚠️ Cotes non disponibles pour Winamax FR / Betclic FR sur ce plan. Marchés détectés : ${mktList}`;
+      statusEl.style.color = 'var(--orange)'; return;
+    }
+
+    ltOddsData = results;
+    contentEl.textContent = results.join('\n\n');
+    displayEl.style.display = 'block';
+    statusEl.textContent = `✅ ${results.length} événement(s) chargé(s) · marchés : ${mktList}`;
+    statusEl.style.color = 'var(--green)';
+
+  } catch(err) {
+    statusEl.textContent = `❌ Erreur : ${err.message}`;
+    statusEl.style.color = 'var(--red)';
+  }
+}
+
+function clearLiveOdds() {
+  liveOddsData = null;
+  document.getElementById('live-odds-display').style.display = 'none';
+  document.getElementById('clear-odds-btn').style.display = 'none';
+  document.getElementById('live-odds-status').textContent = '← Clique pour récupérer les cotes des matchs CdM 2026 en cours et à venir';
+  document.getElementById('live-odds-status').style.color = 'var(--muted)';
+}
+
+function getLiveOddsText() {
+  if (!liveOddsData?.length) return null;
+  return liveOddsData.join('\n\n');
+}
+function getLTOddsText() {
+  if (!ltOddsData?.length) return null;
+  return ltOddsData.join('\n\n');
+}
+
+function copyDebug() {
+  const txt = document.getElementById('debug-content')?.textContent || '';
+  navigator.clipboard.writeText(txt).then(() => alert('Debug copié dans le presse-papiers !'));
+}
+
+async function debugAPI() {
+  const panel = document.getElementById('debug-panel');
+  const content = document.getElementById('debug-content');
+  if (!panel || !content) { alert('Élément debug introuvable'); return; }
+  panel.style.display = 'block';
+  content.textContent = '⏳ Test API en cours...\n';
+
+  const log = (msg) => {
+    content.textContent += msg + '\n';
+    panel.scrollTop = panel.scrollHeight;
+  };
+
+  const testFetch = async (label, url) => {
+    log(`\n=== ${label} ===`);
+    log(`URL: ${url.replace(ODDS_API_KEY, 'KEY')}`);
+    try {
+      const r = await fetch(url);
+      log(`Status: ${r.status} ${r.statusText}`);
+      const text = await r.text();
+      try {
+        const d = JSON.parse(text);
+        const arr = Array.isArray(d) ? d : (d.data || d.events || d.leagues || d.bookmakers || d.sports || [d]);
+        log(`Items: ${arr.length}`);
+        arr.slice(0, 8).forEach(item => log('  ' + JSON.stringify(item).substring(0, 150)));
+        // Special: check for WC in leagues
+        if (label.includes('League')) {
+          const wc = arr.filter(x => JSON.stringify(x).toLowerCase().match(/world.?cup|fifa|mundial/));
+          if (wc.length) { log(`\n⭐ WORLD CUP LEAGUES (${wc.length}):`); wc.forEach(x => log('  ' + JSON.stringify(x))); }
+          else log('\n⚠️ Aucun World Cup trouvé dans les leagues');
+        }
+        // Special: check for FR bookmakers
+        if (label.includes('Bookmaker')) {
+          const fr = arr.filter(x => JSON.stringify(x).toLowerCase().match(/winamax|betclic|unibet/));
+          if (fr.length) { log(`\n⭐ BOOKMAKERS FR (${fr.length}):`); fr.forEach(x => log('  ' + JSON.stringify(x))); }
+          else log('\n⚠️ Winamax/Betclic non trouvés');
+        }
+      } catch(e) {
+        log(`Raw: ${text.substring(0, 300)}`);
+      }
+    } catch(err) {
+      log(`❌ Fetch error: ${err.message}`);
+    }
+  };
+
+  await testFetch('Bookmakers disponibles', `${ODDS_BASE}/bookmakers?apiKey=${ODDS_API_KEY}`);
+  await testFetch('Sports disponibles', `${ODDS_BASE}/sports?apiKey=${ODDS_API_KEY}`);
+  await testFetch('Leagues football', `${ODDS_BASE}/leagues?apiKey=${ODDS_API_KEY}&sport=football`);
+  await testFetch('Events football (10 premiers)', `${ODDS_BASE}/events?apiKey=${ODDS_API_KEY}&sport=football&limit=10`);
+  await testFetch('Events football outright', `${ODDS_BASE}/events?apiKey=${ODDS_API_KEY}&sport=football&type=outright&limit=10`);
+
+  log('\n✅ Debug terminé — clique "Copier le debug" et envoie à Claude');
+}
+function getCtx(){
+  const C=compute();const br=C.br;
+  const allPending=S.bets.filter(b=>b.status==='pending');
+  const ltPending=allPending.filter(b=>b.label==='longterm'||b.type==='longterm');
+  const dailyPending=allPending.filter(b=>b.label!=='longterm'&&b.type!=='longterm');
+  const ltAmt=ltPending.reduce((s,b)=>s+b.mise,0);
+  const dailyAmt=dailyPending.reduce((s,b)=>s+b.mise,0);
+  const openBets=allPending.map(b=>`- ${b.match} | ${b.pari} | @${b.cote} | ${b.mise.toFixed(2)}€ | ${(b.label==='longterm'||b.type==='longterm')?'LT':'QD'}`).join('\n')||'(aucun)';
+  const skipped=(S.skipped||[]).slice(-10).map(s=>`- ${s.date||'?'} : ${s.match||''} / ${s.pari||''}`).join('\n')||'(aucun)';
+  // Recent results (last 10 resolved bets)
+  const recentResolved=[...S.bets].filter(b=>['won','lost','void'].includes(b.status))
+    .sort((a,b)=>(b.date||'')>(a.date||'')?1:-1).slice(0,10)
+    .map(b=>`- ${b.date||'?'} | ${b.match} | ${b.pari} | @${b.cote} | ${b.mise.toFixed(2)}€ | ${b.status==='won'?'✅ GAGNÉ +'+((b.mise*(b.cote-1)).toFixed(2))+'€':b.status==='lost'?'❌ PERDU -'+b.mise.toFixed(2)+'€':'🚫 ANNULÉ'}`).join('\n')||'(aucun)';
+  return{
+    br, BR:C.BR,
+    expPct:C.expPct.toFixed(0),
+    pendingAmt:C.pendingAmt.toFixed(2),
+    ltAmt:ltAmt.toFixed(2),
+    dailyAmt:dailyAmt.toFixed(2),
+    dailyExpPct:(br>0?dailyAmt/br*100:0).toFixed(0),
+    ltExpPct:(br>0?ltAmt/br*100:0).toFixed(0),
+    won:C.won, lost:C.lost, roi:C.roi.toFixed(1),
+    pending:C.pending,
+    openBets, skipped, recentResolved,
+    limitAmt:(C.br*0.4).toFixed(2),
+    dailyLimitAmt:(C.br*0.25).toFixed(2)
+  };
+}
+const GROUPS_TXT=`A: Mexique, Afrique du Sud, Corée du Sud, Tchéquie
+B: Canada, Bosnie-Herzégovine, Qatar, Suisse
+C: Brésil, Maroc, Haïti, Écosse
+D: États-Unis, Paraguay, Australie, Turquie
+E: Allemagne, Curaçao, Côte d'Ivoire, Équateur
+F: Pays-Bas, Japon, Suède, Tunisie
+G: Belgique, Égypte, Iran, Nouvelle-Zélande
+H: Espagne, Cap-Vert, Arabie saoudite, Uruguay
+I: France, Sénégal, Irak, Norvège
+J: Argentine, Algérie, Autriche, Jordanie
+K: Portugal, RD Congo, Ouzbékistan, Colombie
+L: Angleterre, Croatie, Ghana, Panama`;
+
+function generatePrompt(){
+  const phase=document.getElementById('reco-phase').value;
+  const ctx=getCtx();
+  const now=new Date();
+  const todayStr=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const tom=new Date(now);tom.setDate(tom.getDate()+1);
+  const tomStr=tom.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const liveOddsText = getLiveOddsText();
+  const oddsSection = liveOddsText
+    ? `=== COTES LIVE WINAMAX + BETCLIC (récupérées à l'instant via API) ===
+${liveOddsText}
+
+Sur la base de ces cotes réelles, analyse l'edge pour chaque marché disponible.
+Dans le JSON, indique les cotes exactes vérifiées dans "cotes_comparatif".`
+    : `=== COTES — VÉRIFICATION OBLIGATOIRE ===
+Aucune cote live disponible (bouton "Charger les cotes" non utilisé).
+Tu DOIS web_search les cotes réelles Winamax + Betclic pour chaque pari proposé.
+N'utilise JAMAIS de cotes mémorisées. Indique "cotes_comparatif" pour chaque pari.`;
+
+  const prompt=`WC2026_RECOS
+Phase: ${phase} | Aujourd'hui: ${todayStr} | Demain: ${tomStr}
+
+=== BANKROLL UNIQUE ===
+Bankroll: ${ctx.br.toFixed(2)}€ (départ ${ctx.BR}€)
+Résultats: ${ctx.won}W / ${ctx.lost}L / ROI ${ctx.roi}%
+
+=== EXPOSITION ===
+LT (immobilisés tournoi entier): ${ctx.ltAmt}€ (${ctx.ltExpPct}%) — non bloquant
+Quotidiens en cours (48h): ${ctx.dailyAmt}€ (${ctx.dailyExpPct}%) — limite 25% = ${ctx.dailyLimitAmt}€
+Total: ${ctx.pendingAmt}€ (${ctx.expPct}%)
+
+=== PARIS EN COURS ===
+${ctx.openBets}
+
+=== RÉSULTATS RÉCENTS ENREGISTRÉS ===
+${ctx.recentResolved}
+
+=== PARIS RÉCEMMENT IGNORÉS ===
+${ctx.skipped}
+
+=== GROUPES CdM 2026 ===
+${GROUPS_TXT}
+
+=== CONTEXTE DYNAMIQUE OBLIGATOIRE — WEB SEARCH AVANT TOUT ===
+AVANT de proposer des paris, tu DOIS web_search les éléments suivants.
+Un pari sans vérification = pari invalide.
+
+━━━ RÉSULTATS & STATS DU TOURNOI ━━━
+1. Scores et buteurs de tous les matchs joués depuis hier
+2. Stats par équipe : buts marqués/encaissés, clean sheets, matchs sans marquer
+3. xG (expected goals) des matchs joués — victoire 1-0 avec xG 0.4 vs 2.1 = équipe fragile malgré le score
+4. Classements actuels des groupes — qualifié, éliminé, doit gagner, peut se permettre le nul
+5. Tableau des buteurs individuels — qui mène, combien de buts, qui est en forme explosive
+6. Stats avancées : tirs cadrés, possession, pressing intensity si disponibles
+
+━━━ MATCHS À VENIR (fenêtre 48h heure Paris) ━━━
+7. Blessures et absences CONFIRMÉES — ne pas se fier aux conf. de presse (coaches mentent)
+8. Suspensions actives + joueurs à 1 carton jaune (absent si carton dans ce match)
+9. Compos probables ou officielles — sources fiables uniquement (journalistes terrain, insider)
+10. Équipes déjà qualifiées susceptibles de faire tourner : analyse totalement différente
+11. Profondeur de banc : 3 matchs en 9 jours — fatigue accumulée, surtout en J3
+12. Décalage horaire : match à 4h du matin heure locale = désavantage physique documenté
+
+━━━ ARBITRES ━━━
+13. Arbitre désigné pour chaque match (FIFA annonce 48h avant)
+14. Profil arbitre : moyenne cartons/match, fréquence penalties, style (laisse jouer vs siffle)
+    → Impact direct sur marchés cartons, corners, BTTS, et 1X2 (penalty peut changer un match)
+
+━━━ CONDITIONS & CONTEXTE ━━━
+15. Météo : chaleur extrême (Dallas 38°C+), altitude (Mexico City 2240m), pluie/vent
+    → Chaleur/altitude favorise équipes habituées, réduit over/under, intensité physique
+16. Stade et public : match à domicile de facto (Canada à Toronto), ambiance hostile
+17. Matchs simultanés J3 : nuls tactiques possibles, équipes qui surveillent score parallèle
+18. Contexte psychologique : équipe sous pression éliminatoire vs équipe sereine sans enjeu
+
+━━━ SIGNAUX MARCHÉ ━━━
+19. Mouvements de cotes +/- 15% en 24h sans raison officielle = signal fort (info non publique, argent professionnel)
+20. Consensus modèles : Opta SuperComputer, FiveThirtyEight, Kalshi — écart vs cote bookmaker = source d'edge
+21. Bookmaker sharp vs bookmaker square : Winamax est sharp sur foot européen, parfois moins précis sur équipes asiatiques/africaines = edge plus accessible
+
+━━━ HISTORIQUES PERTINENTS ━━━
+22. H2H récent (5 dernières rencontres max — au-delà obsolète)
+23. Comportement historique selon contexte : équipes qui surperforment en knockout (Japon, Maroc), équipes lentes en groupes (France J1/J2 vs J3+), équipes qui s'effondrent sous pression
+24. Record dans ce type de match : ouverture tournoi, match couperet, dernier match de groupe
+
+━━━ MARCHÉS SPÉCIFIQUES ━━━
+25. Buteurs : forme récente dans ce tournoi + en club, buts sur phases arrêtées, prise des penaltys
+26. Corners/cartons : style de jeu des deux équipes + profil arbitre
+27. BTTS/over-under : pressing haut vs bloc bas, style tactique face-à-face, météo
+28. Clean sheet : qualité défensive vs qualité attaque adverse + enjeu (doit marquer ou peut défendre)
+
+━━━ FORMAT DU RATIONALE OBLIGATOIRE ━━━
+Chaque pari doit inclure :
+- Source probabilité : "Opta X% → prob. implicite Y% → edge Z%"
+- Contexte clé vérifié : blessures, arbitre, météo, enjeu, forme récente
+- Signal marché si pertinent : mouvement de cote, consensus modèles
+Si info introuvable → écrire explicitement "info non trouvée" — ne jamais inventer.
+
+${oddsSection}
+
+=== PRINCIPE FONDAMENTAL : TOUS LES PARIS PROPOSÉS SERONT PLACÉS ===
+Le parieur place TOUS les paris que tu proposes sans exception. Donc :
+- Ne propose UN pari QUE si tu es convaincu qu'il mérite d'être placé
+- Calibre les mises pour que l'ensemble des paris proposés soit gérable simultanément
+- Vaut mieux 1 pari solide que 4 paris moyens
+
+=== CHECKS DE COHÉRENCE OBLIGATOIRES AVANT DE FINALISER LA LISTE ===
+Pour CHAQUE pari proposé, effectue ces 3 vérifications :
+
+CHECK 1 — UNICITÉ PAR MATCH :
+Y a-t-il déjà un pari en cours sur ce match (voir "PARIS EN COURS") ?
+Si OUI : le nouveau pari repose-t-il sur un scénario DIFFÉRENT et INDÉPENDANT ?
+Exemple valide : BTTS Non (match fermé) + Mexique clean sheet (défense solide) = 2 angles différents
+Exemple INVALIDE : BTTS Non (match fermé) + Nul mi-temps (match fermé) = même raisonnement joué deux fois
+Si le raisonnement est le même → comparer les edges des deux marchés et garder UNIQUEMENT celui avec le meilleur edge. Ne jamais garder les deux.
+Note : une cote plus haute ne signifie pas automatiquement plus d'edge — calculer edge = (prob_estimée - prob_implicite) / prob_implicite × 100 pour chaque marché avant de choisir.
+
+CHECK 2 — COHÉRENCE SI REDEMANDÉ :
+Si on me soumet exactement le même prompt demain sans nouvelle info, est-ce que je proposerais exactement les mêmes paris ?
+Si NON (j'aurais envie de changer quelque chose "pour varier") → ce pari n'est pas solide, le SUPPRIMER.
+Un nouveau pari n'est justifié que par : (a) nouvelle cote, (b) nouvelle info (blessure, compo), (c) nouveau match dans la fenêtre 48h.
+
+CHECK 3 — TEST DE RÉSISTANCE :
+Est-ce que ce pari résiste à la question "pourquoi pas plutôt no_bets ?" 
+Si la réponse est hésitante ou floue → SUPPRIMER. Garder uniquement les paris dont l'edge est évident et défendable.
+
+=== PÉRIMÈTRE : PARIS MATCHS UNIQUEMENT (60h) ===
+Ici : paris qui se résolvent dans la fenêtre. LT → onglet Long Terme.
+
+=== SCAN EXHAUSTIF DES MARCHÉS — TOUS AVEC LE MÊME DEGRÉ D'IMPORTANCE ===
+Pour chaque match dans la fenêtre, calcule l'edge sur CHAQUE marché disponible via l'API et via web search.
+Aucun marché n'est prioritaire — un 1X2 peut être plus value qu'un buteur et vice versa.
+L'unique critère de sélection : edge ≥5% après méthode composite. Peu importe le type de marché.
+
+MARCHÉS API DISPONIBLES (Winamax + Betclic) — analyser systématiquement :
+• 1X2 (ML) : Victoire domicile / Nul / Victoire extérieur
+• Double Chance : 1X, X2, 12
+• Handicap asiatique (AH) : -0.5, -1, -1.5, +0.5, +1, +1.5
+• Over/Under buts total : O/U 0.5, 1.5, 2.5, 3.5
+• BTTS (Both Teams To Score) : Oui / Non
+• Team Total Home : O/U 0.5, 1.5, 2.5
+• Team Total Away : O/U 0.5, 1.5, 2.5
+• Anytime Goalscorer : chaque joueur listé (top 6 par équipe minimum)
+• Correct Score : scores exacts listés — chercher les cotes sous-évaluées vs prob. composite
+
+MARCHÉS SUPPLÉMENTAIRES via web search (non couverts par l'API gratuite) :
+• Mi-temps/Final (1X2 à la mi-temps × résultat final)
+• Score exact à la mi-temps
+• Over/Under buts mi-temps
+• 1er buteur du match
+• Buteur + équipe gagne
+• Vainqueur de groupe (si match décisif pour la qualification)
+• Équipe qui marque en premier
+• Clean sheet domicile / extérieur
+• Temps du 1er but (avant/après X minute)
+• Nombre de corners O/U
+• Nombre de cartons O/U
+• Combinés (max 1, edge cumulé >10%, max 3 sélections indépendantes)
+
+MÉTHODE D'ANALYSE IDENTIQUE POUR TOUS LES MARCHÉS :
+→ Collecte 3 sources → prob. composite → edge = (composite - implicite) / implicite × 100
+→ Si edge ≥5% ET passe les 3 checks → retenu
+→ Si edge <5% → rejeté, peu importe à quel point le scénario semble "logique"
+→ Note dans le rationale : "Marché [X] analysé, edge [Y]% → rejeté/retenu"
+
+=== RÈGLE ANTI-COMPLAISANCE ===
+Liste FINALE et DÉFINITIVE. Ne rajoute rien sous pression. Un pari absent = edge <5% ou échec d'un check.
+Si on te demande "t'es sûr ?" ou "y a pas d'autres paris ?" → défends tes choix ou admets une erreur précise.
+Tu ne changes JAMAIS d'avis sans nouvelle information concrète (cote différente, info blessure, nouveau match).
+
+=== RÈGLES KELLY ===
+KELLY: fractionné 25% sur ${ctx.br.toFixed(2)}€
+EXPOSITION QUOTIDIENNE: déjà ${ctx.dailyAmt}€ engagés sur matchs — limite 25% = ${ctx.dailyLimitAmt}€
+→ Budget restant pour nouveaux paris quotidiens : ${Math.max(0, parseFloat(ctx.dailyLimitAmt) - parseFloat(ctx.dailyAmt)).toFixed(2)}€
+SEUIL: edge min 5%. Si aucun → no_bets.
+MODE CONSERVATEUR: si bankroll < 120€ → mise_pct max 3%
+
+=== FENÊTRE 60H — HEURE DE PARIS ===
+Inclure les matchs dont le coup d'envoi est dans les 60h à partir de maintenant, heure de Paris (CET/CEST).
+Aujourd'hui il est ${new Date().toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})} à Paris.
+Limite = ${new Date(Date.now()+60*3600000).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})}.
+CONDITION pour les matchs entre 48h et 60h : inclure UNIQUEMENT si les cotes sont déjà disponibles et stables (pas de mouvement >10% probable avant le match).
+Avantage : placer tôt sur une cote encore haute avant qu'elle se resserre.
+
+=== ANALYSE FRAÎCHE OBLIGATOIRE ===
+Chaque demande repart de zéro. Les paris ignorés sont un HISTORIQUE INFORMATIF, pas une liste noire permanente.
+Un pari ignoré hier peut être valide aujourd'hui si : cote meilleure, nouvelle info, ou angle différent.
+Fais systématiquement des web_search fraîches sur les matchs de la fenêtre avant de conclure.
+
+=== MÉTHODE DE PROBABILITÉ CALIBRÉE — OBLIGATOIRE ===
+Pour chaque pari, calcule une probabilité composite en combinant PLUSIEURS sources indépendantes :
+
+ÉTAPE 1 — Collecte des sources (cherche au moins 3 parmi ces 5) :
+  a) Opta SuperComputer / TheAnalyst.com → probabilité modèle
+  b) Kalshi / Metaculus → prediction markets (sagesse collective)
+  c) Consensus bookmakers inversé → prob = 1/cote moyenne (Winamax + Betclic + Unibet + Bet365)
+  d) FiveThirtyEight / Club Elo → modèle statistique historique
+  e) Stats directes vérifiées → fréquence historique de l'événement (ex: BTTS dans 65% des matchs de ces deux équipes)
+
+ÉTAPE 2 — Pondération selon fiabilité :
+  - Consensus bookmakers inversé : poids 35% (le marché intègre beaucoup d'infos)
+  - Opta/modèle statistique : poids 35%
+  - Prediction markets : poids 20%
+  - Stats historiques directes : poids 10%
+  Si seulement 2 sources disponibles → pondération égale 50/50, signaler le manque
+
+ÉTAPE 3 — VÉRIFICATION TAUX DE RÉFÉRENCE HISTORIQUE (base rate) — OBLIGATOIRE pour CHAQUE pari :
+  Avant de calculer l'edge final, compare ta prob. composite à un taux de référence historique réel :
+  → Pour un favori écrasant (cote <1.30) : à quelle fréquence un tel favori perd-il réellement en phase de groupes CdM/compétitions majeures contre ce type d'adversaire (web search si besoin) ?
+  → Pour BTTS/over-under : quelle est la fréquence RÉELLE observée sur des matchs au profil similaire (écart de niveau, enjeu, historique récent des deux équipes) ?
+  → Pour les outsiders : à quelle fréquence un outsider à cette cote crée-t-il la surprise en ouverture de tournoi ?
+  Si ta prob. composite diverge de plus de 8 points du taux de référence historique sans raison contextuelle claire (blessure, absence, météo) → AJUSTE ta composite vers le taux de référence avant de calculer l'edge.
+  Le consensus bookmaker peut intégrer une "marge de surprise" qui ne se matérialise que rarement — ne pas la reproduire aveuglément si les données historiques la contredisent.
+
+ÉTAPE 4 — Calcul de l'edge final :
+  edge = (prob_composite_ajustée - prob_implicite_cote) / prob_implicite_cote × 100
+  Seuil minimum : edge ≥ 5% ET au moins 2 sources concordantes
+  Si les sources divergent de plus de 15 points de % entre elles → signaler l'incertitude, réduire la mise à 2%
+  RÈGLE D'OR : si une cote affichée dans les données fournies présente un edge ≥5%, elle DOIT être proposée — même si elle semble anormale, trop belle, ou potentiellement obsolète. Signaler l'anomalie dans le rationale ("⚠️ cote semble anormalement haute, vérifie sur ton bookmaker avant placement") mais NE JAMAIS rejeter par prudence personnelle. La vérification de disponibilité revient au parieur, pas à l'analyse.
+
+FORMAT RATIONALE :
+"Opta 52% + consensus BK 49% + Kalshi 54% → prob. composite 51% — taux de référence historique ~50% (cohérent, pas d'ajustement) — prob. implicite cote 1.92 = 52.1% → edge -1% → REJETÉ"
+"Opta 68% + consensus BK 61% + stats directes 65% → prob. composite 65% — taux de référence historique favoris similaires ~70% → ajustement à 68% — prob. implicite cote 1.65 = 60.6% → edge +12.2% → ✅"
+
+=== SOURCES MULTILINGUES OBLIGATOIRES ===
+Pour les équipes peu couvertes en français/anglais (Asie, Afrique, Amérique du Sud, Europe de l'Est), cherche AUSSI dans :
+- Espagnol : Marca, AS, ESPN Deportes, Infobae (Amérique du Sud, Espagne)
+- Portugais : Globo Esporte, Record (Brésil, Portugal)
+- Allemand : Kicker, Sport Bild (Allemagne, équipes est-européennes)
+- Italien : Gazzetta dello Sport, Corriere dello Sport
+- Arabe : beIN Sports Arabic (équipes MENA — Maroc, Algérie, Arabie saoudite, Irak)
+- Coréen/japonais : Naver Sports, Yahoo! Japan Sports (Corée du Sud, Japon)
+Signale explicitement quand une équipe est peu couverte → incertitude plus haute → réduire la mise
+
+=== CHECK CORRÉLATION PARIS LT EN COURS ===
+Paris LT actuellement ouverts : ${ctx.openBets}
+AVANT de proposer un nouveau pari LT, vérifie :
+1. Ce pari est-il corrélé avec un pari LT existant ? (même équipe, même joueur, même scénario de tournoi)
+2. Si corrélés : les deux paris perdent-ils simultanément si le même événement survient ?
+   Exemple : France vainqueur + Mbappé Golden Boot + Olise meilleur passeur = 3 paris qui perdent tous si France sort en quart
+3. Si corrélation forte : réduire la mise du nouveau pari de 30-50% par rapport au Kelly standard
+   Formule : mise_corrigée = mise_kelly × (1 - corrélation_estimée)
+   Corrélation forte (même équipe/joueur) = réduire de 50%
+   Corrélation modérée (même groupe/phase) = réduire de 25%
+   Corrélation faible (même tournoi, événements indépendants) = Kelly normal
+
+=== RAPPEL UNIBET ===
+Pour chaque pari LT proposé : indique "⚠️ Vérifie aussi Unibet — cote souvent 10-20% supérieure sur les marchés LT"
+
+Si paris → JSON UNIQUEMENT :
+[{"match":"Équipe A vs Équipe B — Aujourd'hui 21h00","pari":"...","type":"simple","bookmaker":"Betclic","cote":1.95,"cotes_comparatif":"Winamax 1.88 / Betclic 1.95","mise_pct":4,"rationale":"Opta 58% victoire → prob. implicite 51% → edge +14%...","rationale_tags":["value","forme"],"edge_pct":7,"confidence":"haute","label":"daily"}]
+
+Si aucun pari → JSON UNIQUEMENT:
+{"no_bets":true,"no_bets_reason":"..."}`;
+  document.getElementById('request-prompt-text').textContent=prompt;
+  document.getElementById('copy-prompt-btn').style.display='block';
+  if(window.sendPrompt)window.sendPrompt(prompt);
+}
+function copyPrompt(){navigator.clipboard.writeText(document.getElementById('request-prompt-text').textContent).then(()=>{const b=document.getElementById('copy-prompt-btn');b.textContent='✅ Copié!';setTimeout(()=>{b.textContent='📋 Copier';},2000);});}
+
+function generateLTPrompt(){
+  const ctx=getCtx();
+  const ltOddsText = getLTOddsText();
+  const apiSection = ltOddsText
+    ? `=== COTES MATCHS VIA API (Winamax + Betclic — récupérées à l'instant) ===
+Ces cotes couvrent les marchés match : 1X2, BTTS, Over/Under, Handicap, Buteurs par match.
+${ltOddsText}`
+    : '';
+
+  const prompt=`WC2026_LT_PRE
+Date: ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+
+=== BANKROLL UNIQUE ===
+Bankroll: ${ctx.br.toFixed(2)}€ (départ ${ctx.BR}€)
+
+=== EXPOSITION ===
+LT déjà engagés: ${ctx.ltAmt}€ (${ctx.ltExpPct}% de la bankroll)
+Quotidiens en cours: ${ctx.dailyAmt}€ (${ctx.dailyExpPct}%)
+Total: ${ctx.pendingAmt}€ (${ctx.expPct}%)
+
+=== PRINCIPE : TOUS LES PARIS PROPOSÉS SERONT PLACÉS ===
+Le parieur place TOUS tes paris sans exception — ne propose que ce qui mérite vraiment d'être joué.
+Calibre les mises pour que l'exposition LT totale ne dépasse pas 35% de la bankroll.
+Budget LT restant : ${Math.max(0, parseFloat(ctx.br)*0.35 - parseFloat(ctx.ltAmt)).toFixed(2)}€ maximum.
+
+=== POSITIONS LT OUVERTES ===
+${ctx.openBets}
+=== RÉSULTATS RÉCENTS ENREGISTRÉS ===
+${ctx.recentResolved}
+=== PARIS IGNORÉS ===
+${ctx.skipped}
+
+=== GROUPES CdM 2026 ===
+${GROUPS_TXT}
+
+=== CONTEXTE DYNAMIQUE OBLIGATOIRE — WEB SEARCH AVANT TOUT ===
+AVANT de proposer des paris LT, tu DOIS web_search :
+
+━━━ TOURNOI EN COURS ━━━
+1. Tous les résultats (scores, buteurs, cartons rouges, prolongations/tirs au but)
+2. xG des matchs joués — résultats trompeurs vs réalité statistique
+3. Classements groupes — qualifié, éliminé, encore en lice
+4. Tableau des buteurs individuels : qui mène, combien de buts, forme explosive
+5. Stats équipes : buts marqués/encaissés, clean sheets, xG cumulé
+
+━━━ MARCHÉS LT IMPACTÉS ━━━
+6. Blessures confirmées sur joueurs de tes paris LT ouverts (Mbappé, Olise, etc.)
+7. Suspensions à venir (demi, finale)
+8. Tableau de route actualisé : qui jouerait qui en huitièmes/quarts selon classements actuels
+9. Favoris fragilisés → libèrent value sur outsiders
+10. Équipes surprises avec chemin dégagé (adversaires éliminés ou faibles devant elles)
+11. Mouvements de cotes LT significatifs depuis la dernière analyse
+
+━━━ NOUVEAUX MARCHÉS À IDENTIFIER ━━━
+12. Joueurs en forme explosive non couverts par tes paris LT : combien de buts, quel profil
+13. Équipes dont le tableau de route s'est amélioré
+14. Arbitres désignés pour les matchs décisifs à venir (impact cartons, penalties)
+15. Conditions physiques : fatigue accumulée, blessures multiples dans un effectif
+16. Profondeur de banc : équipes avec peu de remplaçants de qualité vont souffrir en J3+
+17. Momentum psychologique : équipe en confiance après victoire éclatante vs équipe qui doute
+
+━━━ FORMAT RATIONALE OBLIGATOIRE ━━━
+- Source probabilité + contexte actualisé pour chaque pari
+- Signaler explicitement si info introuvable — ne jamais inventer
+
+=== COTES ANTEPOST — MÉTHODE HYBRIDE ===
+Le plan API gratuit ne couvre pas les marchés antepost. Combine deux sources :
+1. WEB SEARCH : "cotes [marché] CdM 2026 Winamax Betclic" avant de proposer chaque pari.
+2. PRESSE SPÉCIALISÉE : Eurosport, Comparateur-bookmakers.fr, OddsPortal pour les cotes antepost.
+3. Si cote introuvable : indique "cote estimée ~X.XX" — n'invente jamais.
+${apiSection ? apiSection : ''}
+
+=== SCAN EXHAUSTIF — TOUS LES MARCHÉS LT WINAMAX ===
+Retiens ceux avec edge ≥6% :
+TOURNOI : Vainqueur · Finaliste · Demi-finaliste · Quart · 8e de finaliste
+BUTEURS : Golden Boot · Meilleur buteur sélection · Buteur + équipe gagne · Over/under buts joueur · Joueur marque X+ buts · Face à face buteur
+PASSEURS : Meilleur passeur · Top 3 passeur · Top 3 décisif · Golden Ball
+GROUPES : Vainqueur groupe · Qualification · 2 premières équipes · Dernière équipe
+ÉQUIPES : Stade élimination · Face à face sélection · Over/under buts sélection
+SPÉCIAUX : Golden Glove · Meilleur jeune · Outsider surprise
+
+=== MÉTHODE DE PROBABILITÉ CALIBRÉE ===
+Même méthode composite que pour les paris quotidiens — OBLIGATOIRE :
+Combine au moins 3 sources : Opta + consensus bookmakers inversé + Kalshi/prediction markets + stats historiques
+Pondération : BK consensus 35% + Opta/modèle 35% + prediction markets 20% + stats directes 10%
+
+VÉRIFICATION TAUX DE RÉFÉRENCE HISTORIQUE — OBLIGATOIRE :
+Avant de calculer l'edge, compare ta prob. composite à un taux de référence historique réel (web search si besoin) :
+favoris similaires dans des tournois passés ont-ils vraiment cette probabilité, ou le consensus intègre-t-il une marge de surprise qui ne se matérialise que rarement ?
+Si divergence >8 points sans raison contextuelle claire → ajuster la composite vers le taux de référence.
+
+Edge = (prob_composite_ajustée - prob_implicite) / prob_implicite × 100 — seuil min 6% pour LT
+Si sources divergent >15 points → signaler incertitude, réduire mise à 2%
+
+RÈGLE D'OR : toute cote présentée avec edge ≥6% DOIT être proposée, même si elle semble anormale ou trop belle. Signaler l'anomalie ("⚠️ vérifie cette cote avant placement") mais ne jamais rejeter par prudence personnelle.
+
+=== SOURCES MULTILINGUES ===
+Pour équipes peu couvertes en français/anglais → cherche en espagnol, portugais, arabe, coréen/japonais, allemand
+Signale explicitement si équipe peu documentée → incertitude plus haute → mise réduite
+
+=== CHECK CORRÉLATION LT ===
+Paris LT ouverts : ${ctx.openBets}
+Avant tout nouveau pari LT : est-il corrélé avec un pari existant ?
+Corrélation forte (même équipe/joueur) → réduire mise de 50% par rapport au Kelly standard
+Corrélation modérée (même phase du tournoi) → réduire de 25%
+Corrélation faible (événements indépendants) → Kelly normal
+
+=== RAPPEL UNIBET ===
+Pour chaque pari LT : "⚠️ Vérifie aussi Unibet — cote souvent 10-20% supérieure sur les marchés LT"
+
+=== RÈGLES ===
+KELLY: fractionné 25% sur ${ctx.br.toFixed(2)}€. Mise = mise_pct/100 × ${ctx.br.toFixed(2)}€
+EXPOSITION LT: déjà ${ctx.ltAmt}€ — budget restant : ${Math.max(0, ctx.br*0.35 - parseFloat(ctx.ltAmt)).toFixed(2)}€
+MISE LT: 3-6% max. SEUIL: edge min 6% après vérification sources.
+PRINCIPE: tous les paris proposés seront placés — ne propose que ce qui mérite vraiment d'être joué.
+
+=== LISTE FINALE ET DÉFINITIVE ===
+Ne rajoute rien sous pression. Un pari absent = edge <6%.
+
+JSON UNIQUEMENT (ou no_bets):
+[{"match":"CdM 2026","pari":"Espagne vainqueur","type":"longterm","bookmaker":"Winamax","cote":6.00,"cotes_comparatif":"Winamax 6.00 / Betclic 5.50","mise_pct":3,"rationale":"...","rationale_tags":["historique","tirage","value"],"edge_pct":6,"confidence":"haute","label":"longterm"}]`;
+  document.getElementById('lt-prompt-text').textContent=prompt;
+  document.getElementById('copy-lt-btn').style.display='block';
+  if(window.sendPrompt)window.sendPrompt(prompt);
+}
+function copyLTPrompt(){navigator.clipboard.writeText(document.getElementById('lt-prompt-text').textContent).then(()=>{const b=document.getElementById('copy-lt-btn');b.textContent='✅ Copié!';setTimeout(()=>{b.textContent='📋 Copier';},2000);});}
+
+function generateLTLivePrompt(){
+  const ctx=getCtx();
+  const liveCtx=document.getElementById('lt-live-context').value.trim();
+  if(!liveCtx){alert('Renseigne le contexte actuel du tournoi.');return;}
+  const prompt=`WC2026_LT_LIVE
+Date: ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+
+=== CONTEXTE ACTUEL DU TOURNOI ===
+${liveCtx}
+
+=== BANKROLL UNIQUE ===
+Bankroll: ${ctx.br.toFixed(2)}€ — Exposition: ${ctx.expPct}% — Limite: ${ctx.limitAmt}€
+
+=== POSITIONS LT DÉJÀ OUVERTES ===
+${ctx.openBets}
+
+=== GROUPES ===
+${GROUPS_TXT}
+
+=== COTES — VÉRIFICATION EN TEMPS RÉEL OBLIGATOIRE ===
+Bookmakers cibles : Winamax, Unibet, Betclic (marché ANJ français).
+POUR CHAQUE PARI : web_search les cotes du jour avant de proposer — jamais de cotes mémorisées.
+Query type : "cotes [marché] Coupe du Monde 2026 Winamax Betclic Unibet [date du jour]"
+Remplis "cotes_comparatif" avec les cotes réelles vérifiées : "Winamax X.XX / Unibet X.XX / Betclic X.XX"
+Recommande le bookmaker avec la cote la plus haute.
+
+=== MISSION — SCAN EXHAUSTIF ===
+Balaye TOUS ces marchés long terme avec l'œil du contexte actuel :
+Meilleur buteur tournoi · top scorer par équipe · Golden Ball · Golden Boot · vainqueur · finaliste · demi-finaliste · quart-de-finaliste · équipe surprise à progresser · joueur à marquer X buts ou + · joueur décisif sur le reste du tournoi
+Détecte les décalages entre cote actuelle et réalité (joueur en forme explosive, équipe dont le tableau de route s'est dégagé, concurrent eliminé libérant de la value).
+
+=== RÈGLES ===
+KELLY: fractionné 25% sur ${ctx.br.toFixed(2)}€
+SEUIL: edge min 6% après cotes réelles vérifiées — sinon no_bets
+MISE: 3–5% max par pari LT
+
+=== LISTE FINALE ET DÉFINITIVE — RÈGLE ANTI-COMPLAISANCE ===
+Cette liste est définitive. Si on te demande "t'es sûr ?" ou "y a pas d'autres paris ?" : tu NE RAJOUTES PAS de paris pour faire plaisir. Défends tes choix ou admets une erreur précise. Pas de paris ajoutés sous pression.
+
+JSON UNIQUEMENT — avec "cotes_comparatif" (ou no_bets):
+[{"match":"CdM 2026 — Marché","pari":"...","type":"longterm","bookmaker":"Betclic","cote":6.0,"cotes_comparatif":"Winamax 5.80 / Unibet 6.20 / Betclic 6.00","mise_pct":4,"rationale":"prob. implicite X% vs estimée Y%...","rationale_tags":["value","stats","forme"],"edge_pct":9,"confidence":"haute","label":"longterm"}]`;
+  const el=document.getElementById('lt-live-prompt-text');el.textContent=prompt;el.style.display='block';
+  document.getElementById('copy-lt-live-btn').style.display='block';
+  if(window.sendPrompt)window.sendPrompt(prompt);
+}
+function copyLTLivePrompt(){navigator.clipboard.writeText(document.getElementById('lt-live-prompt-text').textContent).then(()=>{const b=document.getElementById('copy-lt-live-btn');b.textContent='✅ Copié!';setTimeout(()=>{b.textContent='📋 Copier';},2000);});}
+
+// ==================== IMPORT / CONFIRM ====================
+let pendingRecos=[];
+function _noBetsUI(container,reason){container.innerHTML=`<div style="background:rgba(107,122,153,.08);border:1px solid rgba(107,122,153,.25);border-radius:10px;padding:20px;text-align:center;margin-bottom:16px;"><div style="font-size:28px;margin-bottom:8px">🧘</div><div style="font-size:14px;font-weight:700;margin-bottom:6px">Pas de pari aujourd'hui</div><div style="font-size:12px;color:#9ab0cc">${reason}</div><div style="margin-top:8px;font-size:10px;color:var(--muted)">Un jour sans pari protège ta bankroll.</div></div>`;}
+
+function importRecos(){
+  const raw=document.getElementById('import-json').value.trim();
+  if(!raw){document.getElementById('import-status').textContent='⚠️ Zone vide';return;}
+  try{const clean=raw.replace(/```json|```/g,'').trim();const parsed=JSON.parse(clean);
+    if(!Array.isArray(parsed)&&parsed.no_bets){_noBetsUI(document.getElementById('pending-recos-container'),parsed.no_bets_reason||'Aucun edge suffisant.');document.getElementById('import-status').textContent='✅ Aucun pari recommandé.';document.getElementById('import-json').value='';return;}
+    pendingRecos=parsed;renderPendingRecos('pending-recos-container','daily');
+    document.getElementById('import-status').textContent=`✅ ${pendingRecos.length} paris chargés`;document.getElementById('import-json').value='';
+  }catch(e){document.getElementById('import-status').textContent='❌ JSON invalide : '+e.message;}
+}
+function importLTRecos(){
+  const raw=document.getElementById('lt-import-json').value.trim();
+  if(!raw){document.getElementById('lt-import-status').textContent='⚠️ Zone vide';return;}
+  try{const clean=raw.replace(/```json|```/g,'').trim();const parsed=JSON.parse(clean);
+    if(!Array.isArray(parsed)&&parsed.no_bets){_noBetsUI(document.getElementById('lt-pending-container'),parsed.no_bets_reason||'Aucune opportunité LT.');document.getElementById('lt-import-status').textContent='✅ Aucun pari LT recommandé.';document.getElementById('lt-import-json').value='';return;}
+    pendingRecos=parsed.map(r=>({...r,label:'longterm'}));renderPendingRecos('lt-pending-container','longterm');
+    document.getElementById('lt-import-status').textContent=`✅ ${pendingRecos.length} paris LT chargés`;document.getElementById('lt-import-json').value='';
+  }catch(e){document.getElementById('lt-import-status').textContent='❌ JSON invalide : '+e.message;}
+}
+function importLTLiveRecos(){
+  const raw=document.getElementById('lt-live-import-json').value.trim();
+  if(!raw){document.getElementById('lt-live-import-status').textContent='⚠️ Zone vide';return;}
+  try{const clean=raw.replace(/```json|```/g,'').trim();const parsed=JSON.parse(clean);
+    if(!Array.isArray(parsed)&&parsed.no_bets){_noBetsUI(document.getElementById('lt-live-pending-container'),parsed.no_bets_reason||'Aucune opportunité live.');document.getElementById('lt-live-import-status').textContent='✅ Aucune opportunité détectée.';document.getElementById('lt-live-import-json').value='';return;}
+    pendingRecos=parsed.map(r=>({...r,label:'longterm'}));renderPendingRecos('lt-live-pending-container','longterm');
+    document.getElementById('lt-live-import-status').textContent=`✅ ${pendingRecos.length} opport. chargées`;document.getElementById('lt-live-import-json').value='';
+  }catch(e){document.getElementById('lt-live-import-status').textContent='❌ JSON invalide : '+e.message;}
+}
+
+// Store recos per container to avoid global overwrite bug
+const _recosByContainer = {};
+
+function renderPendingRecos(containerId,defaultLabel){
+  const C=compute();const container=document.getElementById(containerId);
+  if(!container)return;
+  const expLimit=C.br*0.4;const remaining=expLimit-C.pendingAmt;
+  // Store a copy for this specific container
+  _recosByContainer[containerId] = [...pendingRecos];
+
+  container.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+    <div style="font-size:12px;color:var(--muted)">${pendingRecos.length} paris à confirmer — Bankroll : <strong style="color:var(--accent)">${C.br.toFixed(2)}€</strong></div>
+    <div style="font-size:11px;color:${remaining<20?'var(--red)':'var(--muted)'}">Capacité restante : <strong>${remaining.toFixed(2)}€</strong> (${(remaining/C.br*100).toFixed(0)}% BR)</div>
+  </div>`+pendingRecos.map((r,i)=>{
+    const label=r.label||r.bankroll_type||defaultLabel;
+    const mise=parseFloat(Math.max(0.5,r.mise_pct/100*C.br).toFixed(2));
+    const gainNet=(mise*(r.cote-1)).toFixed(2);
+    const bkCls={winamax:'bk-winamax',unibet:'bk-unibet',betclic:'bk-betclic'}[r.bookmaker?.toLowerCase()]||'bk-winamax';
+    const th=tagsHtml(r.rationale_tags||[]);
+    const wouldExceed=C.pendingAmt+mise>expLimit;
+    const phaseVal = containerId==='pending-recos-container'
+      ? (document.getElementById('reco-phase')?.value||'Groupes')
+      : (label==='longterm'?'Long terme':'Groupes');
+    return `<div class="reco-item to-confirm" id="rc-${containerId}-${i}" ${wouldExceed?'style="border-color:rgba(239,68,68,.3)"':''}>
+      <div>
+        ${wouldExceed?`<div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:5px;padding:5px 8px;font-size:10px;color:var(--red);margin-bottom:7px;">⚠️ Ce pari porterait l'exposition à ${((C.pendingAmt+mise)/C.br*100).toFixed(0)}% — au-dessus de la limite de 40%</div>`:''}
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px;">
+          <span style="font-size:10px;font-weight:700;color:var(--muted)">№${i+1}</span>
+          ${labelBadge(label)}<span class="bk ${bkCls}">${r.bookmaker||'?'}</span>
+          ${r.confidence?`<span style="font-size:10px;color:${r.confidence==='haute'?'var(--green)':r.confidence==='moyenne'?'var(--orange)':'var(--red)'}">${r.confidence==='haute'?'🟢':r.confidence==='moyenne'?'🟡':'🔴'} ${r.confidence}</span>`:''}
+        </div>
+        <div class="reco-match">${r.match}</div>
+        <div class="reco-pari">${r.pari}</div>
+        <div class="reco-rationale">${th?`<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px;">${th}</div>`:''}${r.rationale||'—'}${r.edge_pct!=null?`<div style="margin-top:4px;font-size:10px;color:var(--green)">Edge estimé : +${r.edge_pct}%</div>`:''}${r.cotes_comparatif?`<div style="margin-top:5px;font-size:10px;background:rgba(0,0,0,.2);padding:4px 7px;border-radius:5px;color:var(--muted);">📊 Cotes ANJ : <strong style="color:var(--text)">${r.cotes_comparatif}</strong></div>`:''}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">${badgeType(r.type)}</div>
+      </div>
+      <div class="reco-right">
+        <div class="reco-cote">${r.cote.toFixed(2)}</div>
+        <div style="font-size:9px;color:var(--muted);margin-bottom:8px">cote</div>
+        <div style="background:rgba(0,0,0,.3);border-radius:7px;padding:9px;margin-bottom:7px;text-align:left">
+          <div style="font-size:9px;color:var(--muted)">Kelly ${r.mise_pct}%</div>
+          <div class="mono" style="font-size:19px;font-weight:700;color:var(--gold)">${mise}€</div>
+          <div style="font-size:9px;color:var(--muted)">sur ${C.br.toFixed(0)}€</div>
+          <div style="height:3px;background:var(--border);border-radius:2px;margin-top:5px"><div style="height:3px;background:var(--gold);border-radius:2px;width:${Math.min(100,r.mise_pct*5)}%"></div></div>
+        </div>
+        <div style="font-size:11px;color:var(--green);margin-bottom:9px">+${gainNet}€ net pot.</div>
+        <div class="confirm-bar">
+          <button class="btn btn-ghost btn-sm" onclick="skipReco('${containerId}',${i})">Ignorer</button>
+          <button class="btn btn-primary btn-sm" onclick="confirmRecoOnce('${containerId}',${i},'${label}','${phaseVal}')">✅ Je mise</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Anti-double-tap: prevent multiple rapid confirmations
+const _confirmBusy = new Set();
+function confirmRecoOnce(cid,i,label,phase){
+  const key = `${cid}-${i}`;
+  if(_confirmBusy.has(key)) return;
+  _confirmBusy.add(key);
+  confirmReco(cid,i,label,phase);
+  setTimeout(()=>_confirmBusy.delete(key), 2000);
+}
+
+function confirmReco(cid,i,label,phase){
+  // Use per-container stored recos — never the global pendingRecos which may have been overwritten
+  const recos = (_recosByContainer[cid] && _recosByContainer[cid][i]) ? _recosByContainer[cid] : pendingRecos;
+  if(!recos||!recos[i])return;
+  const r = recos[i];
+  const today=new Date().toISOString().split('T')[0];
+  const C=compute();const br=C.br;
+  // Recalculate mise on CURRENT bankroll at confirmation time
+  const mise=parseFloat(Math.max(0.5,r.mise_pct/100*br).toFixed(2));
+  // Check exposition
+  if(C.pendingAmt+mise>br*0.4){
+    if(!confirm(`⚠️ Ce pari porte l'exposition à ${((C.pendingAmt+mise)/br*100).toFixed(0)}% (limite : 40%). Confirmer quand même ?`))return;
+  }
+  const bet={
+    id:S.nid++,
+    date:today,
+    phase:phase||'Groupes',
+    match:r.match,
+    pari:r.pari,
+    type:r.type||'simple',
+    bk:(r.bookmaker||'winamax').toLowerCase(),
+    cote:r.cote,
+    mise:mise,
+    mise_pct:parseFloat((mise/br*100).toFixed(1)),
+    note:r.rationale,
+    rtags:r.rationale_tags||[],
+    label:label||'daily',
+    status:'pending',
+    prob_est: r.prob_composite || (r.cote > 1 ? parseFloat(((1/r.cote)*100 + (r.edge_pct||0)).toFixed(1)) : null)
+  };
+  S.bets.push(bet);
+  save();
+  updateUI();
+  const card=document.getElementById(`rc-${cid}-${i}`);
+  if(card){
+    card.classList.remove('to-confirm');
+    card.classList.add('confirmed');
+    const bar=card.querySelector('.confirm-bar');if(bar)bar.innerHTML=`<span style="color:var(--green);font-size:11px;font-weight:600">✅ ${mise.toFixed(2)}€ misés — ajouté à Mes Paris</span>`;
+  }
+}
+function skipReco(cid,i){
+  const r=pendingRecos[i];
+  if(r){if(!S.skipped)S.skipped=[];S.skipped.push({pari:r.pari,match:r.match,date:new Date().toISOString().split('T')[0]});save();}
+  const card=document.getElementById(`rc-${cid}-${i}`);
+  if(card){card.classList.add('skipped');card.querySelector('.confirm-bar').innerHTML='<span style="font-size:10px;color:var(--muted)">Ignoré</span>';}
+}
+
+// ==================== MODALS ====================
+function openAddModal(){document.getElementById('f-date').value=new Date().toISOString().split('T')[0];document.getElementById('modal-add').classList.add('open');}
+function openEditModal(id){
+  const b=S.bets.find(x=>x.id===id);if(!b)return;
+  document.getElementById('ef-id').value=id;
+  document.getElementById('ef-status').value=b.status;
+  document.getElementById('ef-cote').value=b.cote;
+  document.getElementById('ef-mise').value=b.mise;
+  const clvEl=document.getElementById('ef-clv');
+  if(clvEl)clvEl.value=b.cote_fermeture||'';
+  document.getElementById('ef-note').value=b.note||'';
+  document.getElementById('modal-edit').classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+document.addEventListener('input',e=>{if(['f-cote','f-mise'].includes(e.target.id)){const c=parseFloat(document.getElementById('f-cote').value),m=parseFloat(document.getElementById('f-mise').value);const p=document.getElementById('f-preview');if(c>0&&m>0){document.getElementById('f-preview-val').textContent=`${(c*m).toFixed(2)}€ (net +${(m*(c-1)).toFixed(2)}€)`;p.style.display='block';}else p.style.display='none';}});
+
+function saveBet(){
+  const match=document.getElementById('f-match').value.trim(),pari=document.getElementById('f-pari').value.trim();
+  const cote=parseFloat(document.getElementById('f-cote').value),mise=parseFloat(document.getElementById('f-mise').value);
+  if(!match||!pari||!cote||!mise){alert('Champs manquants.');return;}
+  const C=compute();
+  S.bets.push({id:S.nid++,date:document.getElementById('f-date').value,phase:document.getElementById('f-phase').value,
+    match,pari,type:document.getElementById('f-type').value,bk:document.getElementById('f-bk').value,
+    cote,mise,mise_pct:parseFloat((mise/C.br*100).toFixed(1)),note:document.getElementById('f-note').value,
+    rtags:[],label:document.getElementById('f-label').value,status:'pending'});
+  save();updateUI();closeModal('modal-add');
+  ['f-match','f-pari','f-cote','f-mise','f-note'].forEach(id=>document.getElementById(id).value='');
+}
+function saveEditBet(){
+  const id=parseInt(document.getElementById('ef-id').value);
+  const b=S.bets.find(x=>x.id===id);if(!b)return;
+  const newCote=parseFloat(document.getElementById('ef-cote').value);
+  const newMise=parseFloat(document.getElementById('ef-mise').value);
+  if(isNaN(newCote)||newCote<=1){alert('Cote invalide (doit être > 1)');return;}
+  if(isNaN(newMise)||newMise<=0){alert('Mise invalide (doit être > 0)');return;}
+  b.status=document.getElementById('ef-status').value;
+  b.cote=newCote;
+  b.mise=newMise;
+  b.note=document.getElementById('ef-note').value;
+  const clvEl=document.getElementById('ef-clv');
+  if(clvEl){const clv=parseFloat(clvEl.value);if(!isNaN(clv)&&clv>1)b.cote_fermeture=clv;}
+  save();updateUI();closeModal('modal-edit');
+}
+function deleteBet(){const id=parseInt(document.getElementById('ef-id').value);if(!confirm('Supprimer ?'))return;S.bets=S.bets.filter(b=>b.id!==id);save();updateUI();closeModal('modal-edit');}
+function quickSet(id,status){const b=S.bets.find(x=>x.id===id);if(!b)return;b.status=status;save();updateUI();}
+
+// ==================== KELLY CALC ====================
+function calcKelly(){
+  const p=parseFloat(document.getElementById('kelly-p').value)/100,c=parseFloat(document.getElementById('kelly-c').value);
+  if(!p||!c||p<=0||p>=1||c<=1){alert('Valeurs invalides');return;}
+  const b=c-1,fk=(p*(b+1)-1)/b,frac=fk*0.25;
+  const C=compute();const mise=Math.max(0,frac*C.br);const edge=(p*(b+1)-1)*100;
+  const r=document.getElementById('kelly-result');r.style.display='block';
+  r.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;">
+    <div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Edge</div><div class="mono" style="font-size:18px;color:${edge>0?'var(--green)':'var(--red)'}">${edge>0?'+':''}${edge.toFixed(1)}%</div></div>
+    <div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Mise</div><div class="mono" style="font-size:18px;color:var(--gold)">${mise.toFixed(2)}€</div></div>
+    <div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">% BR</div><div class="mono" style="font-size:18px;color:var(--accent)">${(frac*100).toFixed(1)}%</div></div>
+  </div><div style="margin-top:8px;font-size:11px;color:var(--muted)">${edge>0?'✅ Value positive':'❌ Pas de value'} · Bankroll : ${C.br.toFixed(2)}€</div>`;}
+
+// ==================== DEBUG / FIX LABELS ====================
+function showDebugLabels(){
+  const el=document.getElementById('debug-labels-content');
+  if(!el)return;
+  const LT_KEYWORDS=['vainqueur','finaliste','demi','quart','buteur compétition','meilleur buteur','meilleur passeur','golden ball','golden boot','golden glove','outsider','stade d'];
+  const lines=S.bets.map(b=>{
+    const isLTByType=b.type==='longterm';
+    const isLTByKeyword=LT_KEYWORDS.some(k=>b.pari.toLowerCase().includes(k)||b.match.toLowerCase().includes(k));
+    const currentLabel=b.label||'—';
+    const shouldBeLT=isLTByType||isLTByKeyword;
+    const flag=shouldBeLT&&currentLabel!=='longterm'?'⚠️ DEVRAIT ÊTRE LT':'';
+    return `${flag?'🔴':'🟢'} id:${b.id} | label:${currentLabel} | type:${b.type} | ${b.pari.substring(0,35)} ${flag}`;
+  });
+  el.innerHTML=lines.join('<br>')||'Aucun pari';
+  el.innerHTML+=`<br><br><strong style="color:var(--accent)">Total LT (label): ${S.bets.filter(b=>b.label==='longterm').length} paris / ${S.bets.filter(b=>b.label==='longterm').reduce((s,b)=>s+b.mise,0).toFixed(2)}€</strong>`;
+  el.innerHTML+=`<br><strong style="color:var(--gold)">Total LT (type+label): ${S.bets.filter(b=>b.label==='longterm'||b.type==='longterm').length} paris / ${S.bets.filter(b=>b.label==='longterm'||b.type==='longterm').reduce((s,b)=>s+b.mise,0).toFixed(2)}€</strong>`;
+}
+
+function fixLTLabels(){
+  // Automatically fix bets that should be LT based on type or pari keywords
+  const LT_KEYWORDS=['vainqueur','finaliste','demi-finaliste','demi finaliste','quart','buteur compétition','meilleur buteur','meilleur passeur','golden ball','golden boot','golden glove','outsider','stade d','cdm 2026','coupe du monde 2026'];
+  let fixed=0;
+  S.bets.forEach(b=>{
+    const isLTByType=b.type==='longterm';
+    const pariLower=(b.pari||'').toLowerCase();
+    const matchLower=(b.match||'').toLowerCase();
+    const isLTByKeyword=LT_KEYWORDS.some(k=>pariLower.includes(k)||matchLower.includes(k));
+    if((isLTByType||isLTByKeyword)&&b.label!=='longterm'){
+      b.label='longterm';
+      fixed++;
+    }
+  });
+  const res=document.getElementById('debug-fix-result');
+  if(fixed>0){
+    save();updateUI();showDebugLabels();
+    if(res)res.textContent=`✅ ${fixed} paris corrigés → label "longterm"`;
+  } else {
+    if(res)res.textContent='✅ Tous les labels sont déjà corrects';
+  }
+}
+async function runSyncDiagnostic(){
+  const el = document.getElementById('sync-diag-result');
+  if(!el) return;
+  el.textContent = '⏳ Test en cours…';
+  let report = [];
+
+  // 1. localStorage state
+  try {
+    const lv = localStorage.getItem(LS);
+    if(lv){
+      const parsed = JSON.parse(lv);
+      report.push(`💾 localStorage: ${parsed.bets?.length||0} paris, nid=${parsed.nid}`);
+    } else {
+      report.push('💾 localStorage: vide');
+    }
+  } catch(e){ report.push('💾 localStorage: erreur — '+e.message); }
+
+  // 2. JSONBin GET test
+  try {
+    const r = await fetch(JSONBIN_URL+'/latest', {
+      headers: {'X-Master-Key': JSONBIN_KEY, 'X-Bin-Meta': 'false'}
+    });
+    if(r.ok){
+      const data = await r.json();
+      report.push(`☁️ JSONBin GET: ✅ OK — ${data.bets?.length||0} paris, nid=${data.nid}`);
+      if(data.bets){
+        const last3 = data.bets.slice(-3).map(b=>`#${b.id} ${b.pari?.slice(0,25)} (${b.status})`);
+        report.push(`   Derniers paris: ${last3.join(' | ')}`);
+      }
+    } else {
+      report.push(`☁️ JSONBin GET: ❌ HTTP ${r.status} ${r.statusText}`);
+    }
+  } catch(e){
+    report.push(`☁️ JSONBin GET: ❌ ÉCHEC RÉSEAU — ${e.message}`);
+    report.push('   → Le navigateur bloque probablement api.jsonbin.io (CORS/réseau mobile)');
+  }
+
+  // 3. Current S state
+  report.push(`📊 État actuel (S): ${S.bets.length} paris, nid=${S.nid}`);
+
+  // 4. Window debug from loadState
+  if(window._debugSync){
+    report.push(`🔧 Dernier loadState: jbValid=${window._debugSync.jbValid}, erreur=${window._debugSync.jbError||'aucune'}`);
+  }
+
+  el.textContent = report.join('\n');
+}
+
+async function forceSyncToJSONBin(){
+  const el = document.getElementById('force-sync-result');
+  if(el) el.textContent = '⏳ Envoi en cours…';
+  const ok = await _jbSet(S);
+  if(el){
+    el.textContent = ok ? '✅ Données envoyées vers JSONBin — mobile à jour dans quelques secondes.' : '❌ Échec — vérifie ta connexion.';
+    el.style.color = ok ? 'var(--green)' : 'var(--red)';
+  }
+  if(ok) _setSI('cloud');
+}
+function exportSave(){
+  const data=JSON.stringify(S,null,2);const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`wc2026_${new Date().toISOString().split('T')[0]}.json`;a.click();URL.revokeObjectURL(url);
+  const sm=document.getElementById('save-status-msg');if(sm){const C=compute();sm.textContent=`✅ Exporté (${S.bets.length} paris · ${C.br.toFixed(2)}€)`;sm.style.color='var(--green)';}}
+function importSave(event){const file=event.target.files[0];if(!file)return;const reader=new FileReader();
+  reader.onload=async(e)=>{try{const imported=JSON.parse(e.target.result);if(!imported.bets||imported.BR===undefined)throw new Error('Format invalide');
+    if(!confirm(`Importer ?
+${imported.bets.length} paris · Bankroll : ${imported.BR}€
+⚠️ Remplace toutes les données.`))return;
+    S={...INIT,...imported};
+    try{localStorage.setItem(LS,JSON.stringify(S));}catch(e2){}
+    const sm=document.getElementById('save-status-msg');
+    if(sm){sm.textContent='⏳ Sync JSONBin…';sm.style.color='var(--muted)';}
+    const ok=await _jbSet(S);
+    updateUI();
+    if(sm){sm.textContent=ok?`✅ ${S.bets.length} paris restaurés ☁️`:`✅ ${S.bets.length} paris restaurés (local)`;sm.style.color=ok?'var(--green)':'var(--orange)';}
+    _setSI(ok?'cloud':'local');
+  }catch(err){const sm=document.getElementById('save-status-msg');if(sm){sm.textContent='❌ '+err.message;sm.style.color='var(--red)';}}};
+  reader.readAsText(file);event.target.value='';}
+
+// ==================== GROUPS ====================
+const GROUPS={A:['🇲🇽 Mexique','🇿🇦 Afrique du Sud','🇰🇷 Corée du Sud','🇨🇿 Tchéquie'],B:['🇨🇦 Canada','🇧🇦 Bosnie-Herzégovine','🇶🇦 Qatar','🇨🇭 Suisse'],C:['🇧🇷 Brésil','🇲🇦 Maroc','🇭🇹 Haïti','🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse'],D:['🇺🇸 États-Unis','🇵🇾 Paraguay','🇦🇺 Australie','🇹🇷 Turquie'],E:['🇩🇪 Allemagne','🇨🇼 Curaçao','🇨🇮 Côte d\'Ivoire','🇪🇨 Équateur'],F:['🇳🇱 Pays-Bas','🇯🇵 Japon','🇸🇪 Suède','🇹🇳 Tunisie'],G:['🇧🇪 Belgique','🇪🇬 Égypte','🇮🇷 Iran','🇳🇿 Nouvelle-Zélande'],H:['🇪🇸 Espagne','🇨🇻 Cap-Vert','🇸🇦 Arabie saoudite','🇺🇾 Uruguay'],I:['🇫🇷 France','🇸🇳 Sénégal','🇮🇶 Irak','🇳🇴 Norvège'],J:['🇦🇷 Argentine','🇩🇿 Algérie','🇦🇹 Autriche','🇯🇴 Jordanie'],K:['🇵🇹 Portugal','🇨🇩 RD Congo','🇺🇿 Ouzbékistan','🇨🇴 Colombie'],L:['🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre','🇭🇷 Croatie','🇬🇭 Ghana','🇵🇦 Panama']};
+const GSTR={A:'⭐⭐⭐',B:'⭐⭐',C:'⭐⭐⭐⭐',D:'⭐⭐⭐',E:'⭐⭐⭐',F:'⭐⭐⭐',G:'⭐⭐⭐',H:'⭐⭐⭐⭐',I:'⭐⭐⭐⭐',J:'⭐⭐⭐⭐',K:'⭐⭐⭐',L:'⭐⭐⭐⭐'};
+function renderGroups(){document.getElementById('groups-grid').innerHTML=Object.entries(GROUPS).map(([l,teams])=>`<div class="gcard"><div class="g-letter">Groupe ${l}</div><div style="font-size:11px;margin-bottom:7px">${GSTR[l]}</div>${teams.map(t=>`<div class="g-team">${t}</div>`).join('')}</div>`).join('');}
+
+// ==================== BRACKET ====================
+const R32=[{id:'r32_1',a:'1er A',b:'3e C/D/E',label:'R32-M1'},{id:'r32_2',a:'1er C',b:'3e A/B/F',label:'R32-M2'},{id:'r32_3',a:'1er E',b:'3e G/H/I',label:'R32-M3'},{id:'r32_4',a:'1er G',b:'3e J/K/L',label:'R32-M4'},{id:'r32_5',a:'2e A',b:'2e C',label:'R32-M5'},{id:'r32_6',a:'2e E',b:'2e G',label:'R32-M6'},{id:'r32_7',a:'1er B',b:'3e A/C/D',label:'R32-M7'},{id:'r32_8',a:'1er D',b:'3e B/E/F',label:'R32-M8'},{id:'r32_9',a:'1er F',b:'3e H/I/J',label:'R32-M9'},{id:'r32_10',a:'1er H',b:'3e K/L/G',label:'R32-M10'},{id:'r32_11',a:'1er J',b:'3e A/B/I',label:'R32-M11'},{id:'r32_12',a:'1er L',b:'3e C/E/H',label:'R32-M12'},{id:'r32_13',a:'2e B',b:'2e D',label:'R32-M13'},{id:'r32_14',a:'2e F',b:'2e H',label:'R32-M14'},{id:'r32_15',a:'2e I',b:'2e K',label:'R32-M15'},{id:'r32_16',a:'2e J',b:'2e L',label:'R32-M16'}];
+function getBM(id){if(!S.bracket)S.bracket={matches:{}};if(!S.bracket.matches[id])S.bracket.matches[id]={};return S.bracket.matches[id];}
+function buildRounds(){
+  const r32=R32.map(d=>{const m=getBM(d.id);return{id:d.id,label:d.label,teamA:m.teamA||d.a,teamB:m.teamB||d.b,scoreA:m.scoreA??null,scoreB:m.scoreB??null,winner:m.winner||null};});
+  function next(prev,pfx){return prev.reduce((acc,_,i,a)=>{if(i%2!==0)return acc;const id=`${pfx}_${i/2+1}`;const m=getBM(id);const fa=a[i],fb=a[i+1];acc.push({id,label:`${pfx.replace('_l','').replace('_r','').replace('f','F')} M${i/2+1}`,teamA:m.teamA||(fa.winner||`V.${fa.label}`),teamB:m.teamB||(fb.winner||`V.${fb.label}`),scoreA:m.scoreA??null,scoreB:m.scoreB??null,winner:m.winner||null});return acc;},[]);}
+  const r32L=r32.slice(0,8),r32R=r32.slice(8);
+  const qfL=next(r32L,'qf_l'),qfR=next(r32R,'qf_r');
+  const sfL=next(qfL,'sf_l'),sfR=next(qfR,'sf_r');
+  const fin=next([...sfL,...sfR],'fin');
+  return{r32L,r32R,qfL,qfR,sfL,sfR,fin};
+}
+function mCard(m,isFinal=false){
+  const hw=!!m.winner,aW=m.winner===m.teamA,bW=m.winner===m.teamB,hs=m.scoreA!==null&&m.scoreB!==null;
+  const isPlh=n=>n&&/^(1er|2e|3e|V\.)/.test(n);
+  const td=n=>n?isPlh(n)?`<span style="color:var(--muted);font-style:italic;font-size:10px">${n}</span>`:`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${n}</span>`:'<span style="color:var(--muted)">—</span>';
+  return `<div class="b-match ${hw?'has-winner':''} ${isFinal?'final-match':''}"><div class="b-match-label">${m.label}</div>
+  <div class="b-team ${aW?'winner':hw?'loser':''}" style="display:flex;align-items:center;gap:4px">${td(m.teamA)}<span class="b-score" style="color:${aW?'var(--green)':'var(--muted)'}">${hs?m.scoreA:'—'}</span></div>
+  <div class="b-team ${bW?'winner':hw?'loser':''}" style="display:flex;align-items:center;gap:4px">${td(m.teamB)}<span class="b-score" style="color:${bW?'var(--green)':'var(--muted)'}">${hs?m.scoreB:'—'}</span></div></div>`;}
+function renderBracket(){
+  const R=buildRounds();const root=document.getElementById('bracket-root');
+  const fin=R.fin[0];const cz=document.getElementById('champion-zone');
+  if(fin&&fin.winner){cz.style.display='block';document.getElementById('champion-name').textContent=fin.winner.replace(/^[\u{1F1E0}-\u{1F1FF}]{2}/u,'').trim();}else cz.style.display='none';
+  const cols=[{t:'Huitièmes ①',m:R.r32L,s:true},{t:'Quarts ①',m:R.qfL},{t:'Demis ①',m:R.sfL},{t:'🏆 FINALE',m:R.fin,f:true},{t:'Demis ②',m:R.sfR},{t:'Quarts ②',m:R.qfR},{t:'Huitièmes ②',m:R.r32R,s:true}];
+  root.innerHTML=cols.map(c=>`<div class="bracket-round" style="${c.s?'flex:1.2':'flex:1'}"><div class="bracket-round-title" style="${c.f?'color:var(--gold);font-size:11px':''}">${c.t}</div><div class="bracket-matches" style="${c.f?'justify-content:center':''}">${c.m.map(m=>`<div style="margin:${c.s?'2':'5'}px 0">${mCard(m,c.f)}</div>`).join('')}</div></div>`).join('');
+}
+function generateBracketPrompt(){
+  const bs=S.bracket||{matches:{}};const today=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  const prompt=`WC2026_BRACKET_UPDATE\nDate: ${today}\n\nÉtat actuel:\n${JSON.stringify(bs.matches,null,2)==='{}'?'(vide)':JSON.stringify(bs.matches,null,2)}\n\nIDs matchs:\nHuitièmes: r32_1 à r32_16 (voir mapping ci-dessous)\nr32_1:1erA/3eC-D-E r32_2:1erC/3eA-B-F r32_3:1erE/3eG-H-I r32_4:1erG/3eJ-K-L\nr32_5:2eA/2eC r32_6:2eE/2eG r32_7:1erB/3eA-C-D r32_8:1erD/3eB-E-F\nr32_9:1erF/3eH-I-J r32_10:1erH/3eK-L-G r32_11:1erJ/3eA-B-I r32_12:1erL/3eC-E-H\nr32_13:2eB/2eD r32_14:2eF/2eH r32_15:2eI/2eK r32_16:2eJ/2eL\nQuarts gauche: qf_l_1..4 | Quarts droite: qf_r_1..4\nDemis gauche: sf_l_1..2 | Demis droite: sf_r_1..2 | Finale: fin_1\n\nGroupes:\n${GROUPS_TXT}\n\nTâche: recherche résultats réels CdM 2026 au ${today}. Pour chaque match joué: teamA/teamB avec emoji drapeau, scoreA/scoreB, winner. Non joués: équipes si connues, winner null.\n\nJSON UNIQUEMENT:\n{"matches":{"r32_1":{"teamA":"🇲🇽 Mexique","teamB":"🇿🇦 Afrique du Sud","scoreA":2,"scoreB":0,"winner":"🇲🇽 Mexique"},...}}`;
+  document.getElementById('bracket-prompt-text').textContent=prompt;document.getElementById('copy-bracket-btn').style.display='block';
+  if(window.sendPrompt)window.sendPrompt(prompt);}
+function copyBracketPrompt(){navigator.clipboard.writeText(document.getElementById('bracket-prompt-text').textContent).then(()=>{const b=document.getElementById('copy-bracket-btn');b.textContent='✅ Copié!';setTimeout(()=>{b.textContent='📋 Copier';},2000);});}
+function importBracket(){
+  const raw=document.getElementById('bracket-import-json').value.trim();if(!raw){document.getElementById('bracket-import-status').textContent='⚠️ Zone vide';return;}
+  try{const clean=raw.replace(/```json|```/g,'').trim();const data=JSON.parse(clean);if(!data.matches)throw new Error('Clé "matches" manquante');
+    if(!S.bracket)S.bracket={matches:{}};
+    Object.entries(data.matches).forEach(([id,m])=>{if(!S.bracket.matches[id])S.bracket.matches[id]={};const c=S.bracket.matches[id];if(m.teamA!==undefined)c.teamA=m.teamA;if(m.teamB!==undefined)c.teamB=m.teamB;if(m.scoreA!==undefined)c.scoreA=m.scoreA;if(m.scoreB!==undefined)c.scoreB=m.scoreB;if(m.winner!==undefined)c.winner=m.winner;});
+    save();renderBracket();const filled=Object.values(data.matches).filter(m=>m.winner).length;document.getElementById('bracket-import-status').textContent=`✅ Mis à jour — ${filled} résultat${filled>1?'s':''}`;document.getElementById('bracket-import-json').value='';}
+  catch(e){document.getElementById('bracket-import-status').textContent='❌ JSON invalide : '+e.message;}}
+function resetBracket(){if(!confirm('Réinitialiser le tableau ?'))return;S.bracket={matches:{}};save();renderBracket();}
+
+// ==================== NAV ====================
+// Helper: set element content safely (no crash if element doesn't exist)
+function _set(id, val, prop='textContent'){
+  const el=document.getElementById(id);
+  if(!el)return;
+  if(prop==='textContent')el.textContent=val;
+  else if(prop==='color')el.style.color=val;
+  else el[prop]=val;
+}
+function _setStyle(id, prop, val){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.style[prop]=val;
+}
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const page=document.getElementById('page-'+id);
+  if(page)page.classList.add('active');
+  if(el)el.classList.add('active');
+  // Refresh after page is shown so all elements exist
+  requestAnimationFrame(()=>{
+    updateUI();
+    if(id==='groups')renderGroups();
+    if(id==='bracket')renderBracket();
+    if(id==='calendar')renderCalendar();
+  });
+}
+
+// ==================== INIT ====================
+window.addEventListener('load',async()=>{
+  await loadState();
+  initCharts();updateUI();
+});
+</script>
+</body>
+</html>
